@@ -381,3 +381,4 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pad.choice button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .pad.choice button:disabled{opacity:1}
 .qbox:has(.qvis:not(:empty)){justify-content:flex-start;min-height:0;padding-top:0}
+.catc.wide{min-height:82px}

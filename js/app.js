@@ -46,21 +46,19 @@ function catSub(C) {
   const d = catDiff(C.id);
   if (isTables(C)) {
     const T = TBL[d], n = T.list.filter(t => tableStars(C.id, t, d) > 0).length;
-    return `<small>${C.levels[d]} · ${n}/${T.list.length} met ster</small>`;
+    return `<small>${C.levels[d]}</small><small>${n} van ${T.list.length} tafels met ster</small>`;
   }
   return `<small>${C.levels[d]}</small>${starsHtml(catStars(C.id, d))}`;
 }
 
 function vHome() {
   const mist = Object.keys(D.mistakes).length;
-  const narrow = CATS.filter(c => !c.wide);
-  const lastNarrow = narrow.length % 2 ? narrow[narrow.length - 1] : null;
   return `
   <header class="hdr"><div class="hello"><b>Hoi ${esc(D.name) || "daar"}</b><span>Croupieropleiding</span></div></header>
   ${mist ? `<button class="feature" data-act="mistakes"><span class="f-ic red">${ICON.box}</span><span class="f-txt"><b>Foutenbak</b><small>${mist} ${mist === 1 ? "vraag" : "vragen"} om te herhalen. Twee keer goed en ze zijn weg.</small></span><span class="f-go">Oefen</span></button>` : ""}
   <h2>Onderwerpen</h2>
   <div class="cats">${CATS.map(C => `
-    <button class="catc ${C.wide || C === lastNarrow ? "wide" : ""}" data-act="cat" data-id="${C.id}" style="--c:${C.color}">
+    <button class="catc wide" data-act="cat" data-id="${C.id}" style="--c:${C.color}">
       <span class="cat-ic ${C.sym.length > 2 ? "long" : ""}">${C.sym}</span>
       <span class="cat-txt"><b>${C.name}</b>${catSub(C)}</span>
     </button>`).join("")}
