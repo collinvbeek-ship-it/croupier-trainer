@@ -1,32 +1,27 @@
 // Croupier Trainer: schermen, navigatie en acties.
-import { D, meta, save, dayKey, today, streaks, levelInfo, switchProfile, createProfile, deleteProfile, resetProfile, exportData, importData } from "./store.js";
-import { CATS, CAT, MIXABLE, DIFFS, TBL, THEMES, AVATARS, FREE_AVATARS, FRAMES, POWERUPS, PRESETS, range, seeded, setRng, pick } from "./content.js";
-import { BADGES, tableStars, tableDiff, catStars, catDiff, totalStars, applyFreezes, checkBadges, addCoins } from "./game.js";
+import { D, save, dayKey, today, streaks, resetProfile, exportData, importData } from "./store.js";
+import { CATS, CAT, DIFFS, TBL, PRESETS } from "./content.js";
+import { tableStars, tableDiff, catStars, catDiff, totalStars } from "./game.js";
 import { initQuiz, startQuiz } from "./quiz.js";
-import { sfx, confetti, toast } from "./fx.js";
-import { $, esc, ICON, starsHtml, tablesLabel, dateNL, keyNL } from "./ui.js";
+import { sfx, toast } from "./fx.js";
+import { $, esc, ICON, starsHtml, tablesLabel, dateNL } from "./ui.js";
 
-const state = { screen: "home", arg: null, prev: null, shopTab: "theme", draft: null, ob: { step: 0, name: "", avatar: "fox" }, lastResult: null };
-const avatarE = id => (AVATARS.find(a => a.id === id) || AVATARS[0]).e;
-const frameCss = id => (FRAMES.find(f => f.id === id) || FRAMES[0]).css;
-const ring = (av = D.avatar, fr = D.frame) => `<span class="av-ring" style="--ring:${frameCss(fr)}"><span>${avatarE(av)}</span></span>`;
-const coinPill = (n, act = true) => `<${act ? 'button data-act="go" data-to="shop"' : "span"} class="coin-pill">${ICON.coin}<b>${n}</b></${act ? "button" : "span"}>`;
+const state = { screen: "home", arg: null, prev: null, draft: null, obName: "", lastResult: null };
 const backBtn = to => `<button class="icon-btn" data-act="go" data-to="${to}" aria-label="Terug">${ICON.back}</button>`;
 const seg = (act, items, cur, extra = "") => `<div class="seg">${items.map(([v, l]) => `<button data-act="${act}" data-v="${v}" ${extra} class="${String(v) === String(cur) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+const isTables = C => !!C.tables;
 
-/* ================= thema ================= */
+/* ================= weergave ================= */
 function applyTheme() {
-  const th = THEMES.find(t => t.id === D.theme) || THEMES[0], root = document.documentElement;
-  root.style.setProperty("--acc-l", th.l);
-  root.style.setProperty("--acc-d", th.d);
+  const root = document.documentElement;
   root.dataset.mode = D.settings.dark;
   const dark = D.settings.dark === "dark" || (D.settings.dark === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0e1116" : th.l);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0e1116" : "#1b7a4b");
 }
 
 /* ================= navigatie ================= */
-const TABS = [["home", "Start", "home"], ["tests", "Toetsen", "list"], ["shop", "Winkel", "bag"], ["badges", "Badges", "medal"], ["me", "Ik", "user"]];
-const TAB_OF = { home: "home", tests: "tests", shop: "shop", badges: "badges", me: "me" };
+const TABS = [["home", "Start", "home"], ["tests", "Toetsen", "list"], ["me", "Voortgang", "chart"]];
+const TAB_OF = { home: "home", tests: "tests", me: "me" };
 
 function go(screen, arg = null) { state.screen = screen; state.arg = arg; render(); }
 function render() {
@@ -47,11 +42,11 @@ function render() {
 /* ================= start ================= */
 function dailyCard() {
   const d = today(), s = streaks(), g = D.settings.goal;
-  const txt = d.n >= g ? "Dagdoel gehaald. Morgen weer, dan groeit je reeks."
+  const txt = d.n >= g ? "Dagdoel gehaald."
     : s.current && !s.todayMet ? `Nog ${g - d.n} vragen om je reeks van ${s.current} ${s.current === 1 ? "dag" : "dagen"} te houden.`
     : `Nog ${g - d.n} vragen voor je dagdoel.`;
   return `<div class="card daily">
-    <div class="daily-top"><span class="streak ${s.current ? "" : "off"}">${ICON.flame}<b>${s.current} ${s.current === 1 ? "dag" : "dagen"}</b></span>
+    <div class="daily-top"><span class="streak ${s.current ? "" : "off"}">${ICON.flame}<b>${s.current} ${s.current === 1 ? "dag" : "dagen"} op rij</b></span>
     <span class="muted small">${d.n} / ${g} vandaag</span></div>
     <div class="bar ${d.n >= g ? "done" : ""}"><div style="width:${Math.min(100, (d.n / g) * 100)}%"></div></div>
     <div class="muted small mt8">${txt}</div></div>`;
@@ -59,57 +54,49 @@ function dailyCard() {
 
 function catSub(C) {
   const d = catDiff(C.id);
-  if (C.tables) {
-    const T = TBL[d];
-    const n = T.list.filter(t => tableStars(C.id, t, d) > 0).length;
+  if (isTables(C)) {
+    const T = TBL[d], n = T.list.filter(t => tableStars(C.id, t, d) > 0).length;
     return `<small>${C.levels[d]} · ${n}/${T.list.length} met ster</small>`;
   }
-  return `<small>${DIFFS[d]}</small>${starsHtml(catStars(C.id, d))}`;
+  return `<small>${C.levels[d]}</small>${starsHtml(catStars(C.id, d))}`;
 }
 
 function vHome() {
-  const li = levelInfo(D.xp), dd = D.daily[dayKey()], mist = Object.keys(D.mistakes).length;
+  const mist = Object.keys(D.mistakes).length;
+  const narrow = CATS.filter(c => !c.wide);
+  const lastNarrow = narrow.length % 2 ? narrow[narrow.length - 1] : null;
   return `
-  <header class="top">
-    <button class="avatar-btn" data-act="go" data-to="me" aria-label="Mijn profiel">${ring()}</button>
-    <div class="hello"><b>Hoi ${esc(D.name) || "daar"}!</b><span>Level ${li.L} · ${li.title}</span><div class="xpbar"><div style="width:${li.pct * 100}%"></div></div></div>
-    ${coinPill(D.coins)}
-  </header>
+  <header class="hdr"><div class="hello"><b>Hoi ${esc(D.name) || "daar"}</b><span>Croupieropleiding</span></div></header>
   ${dailyCard()}
-  <button class="feature ${dd ? "done" : "hot"}" data-act="daily">
-    <span class="f-ic">${ICON.bolt}</span>
-    <span class="f-txt"><b>Dagelijkse uitdaging</b><small>${dd ? `Voltooid met ${dd.pct}%. Morgen weer een nieuwe.` : "10 gemengde vragen · +20 munten"}</small></span>
-    ${dd ? `<span class="f-done">${ICON.check}</span>` : '<span class="f-go">Start</span>'}
-  </button>
   ${mist ? `<button class="feature" data-act="mistakes"><span class="f-ic red">${ICON.box}</span><span class="f-txt"><b>Foutenbak</b><small>${mist} ${mist === 1 ? "vraag" : "vragen"} om te herhalen. Twee keer goed en ze zijn weg.</small></span><span class="f-go">Oefen</span></button>` : ""}
   <h2>Onderwerpen</h2>
-  <div class="cats">${CATS.map((C, i, all) => `
-    <button class="catc ${C.wide || (!all[i + 1] || all[i + 1].wide) && all.filter(x => !x.wide).length % 2 && !C.wide ? "wide" : ""}" data-act="cat" data-id="${C.id}" style="--c:${C.color}">
+  <div class="cats">${CATS.map(C => `
+    <button class="catc ${C.wide || C === lastNarrow ? "wide" : ""}" data-act="cat" data-id="${C.id}" style="--c:${C.color}">
       <span class="cat-ic ${C.sym.length > 2 ? "long" : ""}">${C.sym}</span>
       <span class="cat-txt"><b>${C.name}</b>${catSub(C)}</span>
     </button>`).join("")}
   </div>`;
 }
 
-/* ================= onderdeel ================= */
+/* ================= onderwerp ================= */
 function recordKey(id) {
   const C = CAT[id], d = catDiff(id);
-  return C.tables ? `${id}|${d}|${tablesLabel(D.sel[id] || [])}` : `${id}|${d}`;
+  return isTables(C) ? `${id}|${d}|${tablesLabel(D.sel[id] || [])}` : `${id}|${d}`;
 }
 function vCat(id) {
   const C = CAT[id], d = catDiff(id), sel = D.sel[id] || [];
   let info = "";
   if (D.mode === "race") {
-    const rec = (!C.tables || sel.length) && D.records[recordKey(id)];
+    const rec = (!isTables(C) || sel.length) && D.records[recordKey(id)];
     info = `Zoveel mogelijk goed in 60 seconden. ${rec ? `Jouw record: ${rec.n}.` : "Zet je eerste record neer."}`;
   } else if (D.mode === "oefen") info = "Oefen zo lang je wilt. Foute vragen komen een paar vragen later terug.";
-  else info = C.tables ? "Kies hieronder de tafels voor je toets." : "Haal 60% voor 1 ster, 85% voor 2 en alles goed voor 3 sterren.";
+  else info = isTables(C) ? "Kies hieronder de tafels voor je toets." : "60% goed is 1 ster, 85% is 2 sterren, alles goed is 3 sterren.";
 
   let tables = "";
-  if (C.tables) {
+  if (isTables(C)) {
     const T = TBL[d];
     tables = `<h2>Kies tafels</h2><div class="card">
-      <div class="grid big" style="grid-template-columns:repeat(5,1fr)">
+      <div class="grid big" style="grid-template-columns:repeat(${Math.min(5, T.list.length)},1fr)">
       ${T.list.map(t => {
         const df = tableDiff(id, t, d);
         return `<button class="t ${sel.includes(t) ? "sel" : ""}" data-act="ttable" data-t="${t}" aria-label="Tafel van ${t}"><span class="n">${t}</span>${starsHtml(tableStars(id, t, d))}${df !== null && df >= 3.5 ? '<i class="dot"></i>' : ""}</button>`;
@@ -118,7 +105,7 @@ function vCat(id) {
       <div class="legend"><span>${starsHtml(3)} beheersing</span><span><i></i>lastige tafel</span></div><p class="muted small mt8">1 ster: de helft goed. 2 sterren: alle sommen goed. 3 sterren: alles goed en gemiddeld binnen 5 seconden.</p></div>`;
   }
   const n = sel.length, verb = { toets: "Start toets", oefen: "Start oefenen", race: "Start race" }[D.mode];
-  const disabled = C.tables && !n;
+  const disabled = isTables(C) && !n;
   return `
   <header class="hdr"><div class="title">${backBtn("home")}<h1>${C.name}</h1></div></header>
   <div class="cat-hero" style="--c:${C.color}"><span class="cat-ic big ${C.sym.length > 2 ? "long" : ""}">${C.sym}</span><p>${C.desc}</p></div>
@@ -130,24 +117,13 @@ function vCat(id) {
   ${D.mode === "toets" ? `<div class="row mt10"><span class="muted small">Aantal vragen</span><div style="flex:1">${seg("count", [[10, "10"], [25, "25"], [50, "50"]], D.count)}</div></div>` : ""}
   <p class="sub small">${info}</p>
   ${tables}
-  <div class="foot"><button class="btn" data-act="start" data-id="${id}" ${disabled ? "disabled" : ""}>${disabled ? "Kies een of meer tafels" : verb + (C.tables ? ` (${n} ${n === 1 ? "tafel" : "tafels"})` : "")}</button></div>`;
+  <div class="foot"><button class="btn" data-act="start" data-id="${id}" ${disabled ? "disabled" : ""}>${disabled ? "Kies een of meer tafels" : verb + (isTables(C) ? ` (${n} ${n === 1 ? "tafel" : "tafels"})` : "")}</button></div>`;
 }
 
 function startCat(id) {
-  const C = CAT[id], d = catDiff(id), tables = C.tables ? (D.sel[id] || []).slice() : undefined;
-  const label = `${C.name} · ${DIFFS[d]}${C.tables ? " · tafels " + tablesLabel(tables) : ""}`;
-  startQuiz({ kind: "cat", title: C.name, mode: D.mode, count: D.count, parts: [{ cat: id, d, tables }], recordKey: recordKey(id), recordLabel: label, bestKey: C.tables ? null : `${id}|${d}` });
-}
-
-function startDaily() {
-  const k = dayKey(), rng = seeded(k + "|" + D.diff);
-  setRng(rng);
-  const fixed = range(10).map(i => {
-    const id = MIXABLE[(Math.floor(rng() * MIXABLE.length) + i) % MIXABLE.length];
-    return CAT[id].gen(D.diff);
-  });
-  setRng(null);
-  startQuiz({ kind: "daily", title: "Dagelijkse uitdaging", mode: "toets", fixed, parts: [] });
+  const C = CAT[id], d = catDiff(id), tables = isTables(C) ? (D.sel[id] || []).slice() : undefined;
+  const label = `${C.name} · ${DIFFS[d]}${isTables(C) ? " · tafels " + tablesLabel(tables) : ""}`;
+  startQuiz({ kind: "cat", title: C.name, mode: D.mode, count: D.count, parts: [{ cat: id, d, tables }], recordKey: recordKey(id), recordLabel: label, bestKey: isTables(C) ? null : `${id}|${d}` });
 }
 function startMistakes() {
   const items = Object.values(D.mistakes);
@@ -159,7 +135,7 @@ function startMistakes() {
 function partsLabel(parts) {
   return parts.map(p => CAT[p.cat].name + (p.tables ? ` (${tablesLabel(p.tables)})` : "") + ` · ${DIFFS[p.d].toLowerCase()}`).join(", ");
 }
-function testMeta(t) { return `${t.count} vragen${t.limit ? ` · ${t.limit} s per som` : ""}`; }
+function testMeta(t) { return `${t.count} vragen${t.limit ? ` · ${t.limit} s per vraag` : ""}`; }
 
 function vTests() {
   const mine = D.tests.map(t => `
@@ -174,8 +150,8 @@ function vTests() {
       </div>
     </div>`).join("");
   return `
-  <header class="hdr"><h1>Mijn toetsen</h1>${coinPill(D.coins)}</header>
-  <p class="sub">Stel je eigen toets samen uit alle onderwerpen. Handig om te oefenen voor een echte toets, of om te delen met je groep.</p>
+  <header class="hdr"><h1>Toetsen</h1></header>
+  <p class="sub">Stel je eigen toets samen uit de onderwerpen. Handig als oefentoets, of om met je groep te delen.</p>
   <button class="btn" data-act="newtest">${ICON.plus}Nieuwe toets maken</button>
   ${D.tests.length ? `<h2>Jouw toetsen</h2><div class="tlist">${mine}</div>` : `<div class="empty-card">Je hebt nog geen eigen toetsen. Maak er een, of begin met een voorbeeldtoets hieronder.</div>`}
   <h2>Voorbeeldtoetsen</h2>
@@ -200,9 +176,9 @@ function vBuilder() {
     let body = "";
     if (on) {
       body = `<div class="part-b">${seg("pdiff", DIFFS.map((l, i) => [i, l]), p.d, `data-cat="${C.id}"`)}<small class="muted">${C.levels[p.d]}</small>`;
-      if (C.tables) {
+      if (isTables(C)) {
         const T = TBL[p.d];
-        body += `<div class="grid mini mt8" style="grid-template-columns:repeat(5,1fr)">${T.list.map(t =>
+        body += `<div class="grid mini mt8" style="grid-template-columns:repeat(${Math.min(5, T.list.length)},1fr)">${T.list.map(t =>
           `<button class="t ${p.tables.includes(t) ? "sel" : ""}" data-act="ptable" data-cat="${C.id}" data-t="${t}"><span class="n">${t}</span></button>`).join("")}</div>
           <div class="row mt8"><button class="btn small sec" data-act="pall" data-cat="${C.id}">Alles</button><button class="btn small ghost" data-act="pnone" data-cat="${C.id}">Wissen</button></div>`;
       }
@@ -214,25 +190,24 @@ function vBuilder() {
   return `
   <header class="hdr"><div class="title">${backBtn("tests")}<h1>${dr.id ? "Toets bewerken" : "Toets maken"}</h1></div></header>
   <label class="lbl" for="tname">Naam van je toets</label>
-  <input class="input" id="tname" maxlength="40" value="${esc(dr.name)}" placeholder="Bijvoorbeeld: Toets hoofdstuk 4" autocomplete="off">
+  <input class="input" id="tname" maxlength="40" value="${esc(dr.name)}" placeholder="Bijvoorbeeld: Huiswerk week 1" autocomplete="off">
   <h2>Wat moet erin?</h2>
   <p class="sub small">Kies een of meer onderwerpen. De vragen komen door elkaar.</p>
   <div class="parts">${rows}</div>
   <h2>Aantal vragen</h2>
   ${seg("dcount", [[10, "10"], [20, "20"], [25, "25"], [50, "50"]], dr.count)}
-  <h2>Tijd per som</h2>
+  <h2>Tijd per vraag</h2>
   ${seg("dlimit", [[0, "Geen"], [20, "20 s"], [10, "10 s"], [5, "5 s"]], dr.limit)}
   <div class="foot"><button class="btn" data-act="savetest">Toets opslaan</button></div>`;
 }
 
 function saveDraft() {
   const dr = state.draft;
-  const parts = Object.entries(dr.parts).map(([cat, p]) => ({ cat, d: p.d, ...(CAT[cat].tables ? { tables: p.tables.length ? p.tables.slice().sort((a, b) => a - b) : TBL[p.d].list.slice() } : {}) }));
+  const parts = Object.entries(dr.parts).map(([cat, p]) => ({ cat, d: p.d, ...(isTables(CAT[cat]) ? { tables: p.tables.length ? p.tables.slice().sort((a, b) => a - b) : TBL[p.d].list.slice() } : {}) }));
   if (!parts.length) { toast("Kies minstens één onderwerp", "bad"); return; }
   const name = dr.name.trim() || `Mijn toets ${D.tests.length + 1}`;
   if (dr.id) Object.assign(D.tests.find(t => t.id === dr.id), { name, parts, count: dr.count, limit: dr.limit });
   else D.tests.unshift({ id: "t" + Date.now().toString(36), name, parts, count: dr.count, limit: dr.limit, best: null });
-  showEvents(checkBadges({}));
   save(); toast("Toets opgeslagen", "good"); go("tests");
 }
 
@@ -247,7 +222,7 @@ async function shareTest(t) {
   const payload = b64e(JSON.stringify({ n: t.name, p: t.parts, c: t.count, l: t.limit }));
   const url = location.origin + location.pathname + "#t=" + payload;
   try {
-    if (navigator.share) { await navigator.share({ title: t.name, text: `Oefen mijn toets "${t.name}" in Croupier Trainer`, url }); return; }
+    if (navigator.share) { await navigator.share({ title: t.name, text: `Oefen de toets "${t.name}" in Croupier Trainer`, url }); return; }
   } catch (e) { if (e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(url); toast("Link gekopieerd", "good"); }
   catch (e) { prompt("Kopieer deze link:", url); }
@@ -258,7 +233,7 @@ function importFromHash() {
   history.replaceState(null, "", location.pathname);
   try {
     const o = JSON.parse(b64d(m[1]));
-    const parts = (o.p || []).filter(p => CAT[p.cat] && p.cat !== "mix" && [0, 1, 2].includes(p.d)).map(p => ({ cat: p.cat, d: p.d, ...(CAT[p.cat].tables ? { tables: (p.tables || []).filter(t => TBL[p.d].list.includes(t)) } : {}) }));
+    const parts = (o.p || []).filter(p => CAT[p.cat] && p.cat !== "mix" && [0, 1, 2].includes(p.d)).map(p => ({ cat: p.cat, d: p.d, ...(isTables(CAT[p.cat]) ? { tables: (p.tables || []).filter(t => TBL[p.d].list.includes(t)) } : {}) }));
     if (!parts.length) return;
     const name = String(o.n || "Gedeelde toets").slice(0, 40);
     if (confirm(`Toets "${name}" toevoegen aan je toetsen?`)) {
@@ -268,88 +243,11 @@ function importFromHash() {
   } catch (e) { toast("Deze link kon niet gelezen worden", "bad"); }
 }
 
-/* ================= winkel ================= */
-function buyBtn(kind, id, price) {
-  const can = D.coins >= price;
-  return `<button class="btn small buy" data-act="buy" data-kind="${kind}" data-id="${id}" ${can ? "" : "disabled"}>${ICON.coin}${price}</button>${can ? "" : `<small class="muted">nog ${price - D.coins}</small>`}`;
-}
-function vShop() {
-  const tab = state.shopTab;
-  let body = "";
-  if (tab === "theme") {
-    body = `<div class="shop-grid">${THEMES.map(t => {
-      const owned = D.owned.theme.includes(t.id), active = D.theme === t.id;
-      return `<div class="item ${active ? "active" : ""}"><div class="swatch" style="--a:${t.l};--b:${t.d}"><span></span><span></span></div><b>${t.name}</b>
-        ${active ? '<span class="pill on">In gebruik</span>' : owned ? `<button class="btn small sec" data-act="usetheme" data-id="${t.id}">Gebruik</button>` : buyBtn("theme", t.id, t.price)}</div>`;
-    }).join("")}</div>`;
-  } else if (tab === "avatar") {
-    const next = nextAvatar(), have = AVATARS.filter(a => D.owned.avatar.includes(a.id)).length;
-    body = `<p class="sub small" style="margin-top:0">${have} van de ${AVATARS.length} avatars. Je speelt ze op volgorde vrij: koop de volgende om er weer één verder te komen.</p>
-      <div class="shop-grid av">${AVATARS.map(a => {
-      const owned = D.owned.avatar.includes(a.id), active = D.avatar === a.id;
-      let foot;
-      if (active) foot = '<span class="pill on">Jij</span>';
-      else if (owned) foot = `<button class="btn small sec" data-act="useavatar" data-id="${a.id}">Kies</button>`;
-      else if (next && a.id === next.id) foot = buyBtn("avatar", a.id, a.price);
-      else foot = `<span class="locked-tag">${ICON.lock}${a.price}</span>`;
-      const locked = !owned && !(next && a.id === next.id);
-      return `<div class="item ${active ? "active" : ""} ${locked ? "locked" : ""} ${next && a.id === next.id ? "next" : ""}"><div class="av-big">${a.e}</div>${foot}</div>`;
-    }).join("")}</div>`;
-  } else if (tab === "frame") {
-    body = `<div class="shop-grid av">${FRAMES.map(f => {
-      const owned = D.owned.frame.includes(f.id), active = D.frame === f.id;
-      return `<div class="item ${active ? "active" : ""}"><div class="frame-prev">${ring(D.avatar, f.id)}</div><b>${f.name}</b>
-        ${active ? '<span class="pill on">In gebruik</span>' : owned ? `<button class="btn small sec" data-act="useframe" data-id="${f.id}">Gebruik</button>` : buyBtn("frame", f.id, f.price)}</div>`;
-    }).join("")}</div>`;
-  } else {
-    const ic = { joker: ICON.wand, time: ICON.clock, freeze: ICON.shield, boost: ICON.bolt };
-    body = `<div class="tlist">${POWERUPS.map(p => `
-      <div class="pu"><span class="pu-ic">${ic[p.id]}</span><span class="pu-txt"><b>${p.name}</b><small>${p.desc}</small><small class="muted">Je hebt er ${D.inv[p.id]}</small></span><span class="pu-buy">${buyBtn("power", p.id, p.price)}</span></div>`).join("")}</div>`;
-  }
-  return `
-  <header class="hdr"><h1>Winkel</h1>${coinPill(D.coins, false)}</header>
-  <p class="sub">Verdien munten met 5 goed op rij, volledige toetsen, je dagdoel, de dagelijkse uitdaging, sterren, levels en badges.</p>
-  <div class="seg tabs4">${[["theme", "Thema's"], ["avatar", "Avatars"], ["frame", "Kaders"], ["power", "Power-ups"]].map(([v, l]) => `<button data-act="shoptab" data-v="${v}" class="${v === tab ? "on" : ""}">${l}</button>`).join("")}</div>
-  <div class="mt12">${body}</div>`;
-}
-// De eerstvolgende avatar die je nog niet hebt; alleen die kun je kopen.
-function nextAvatar() { return AVATARS.find(a => a.price && !D.owned.avatar.includes(a.id)); }
-
-function buy(kind, id) {
-  const list = { theme: THEMES, avatar: AVATARS, frame: FRAMES, power: POWERUPS }[kind];
-  const it = list.find(x => x.id === id);
-  if (!it || D.coins < it.price) return;
-  if (kind === "avatar" && (!nextAvatar() || nextAvatar().id !== id)) return;
-  D.coins -= it.price;
-  if (kind === "theme") { D.owned.theme.push(id); D.theme = id; applyTheme(); }
-  else if (kind === "avatar") { D.owned.avatar.push(id); D.avatar = id; }
-  else if (kind === "frame") { D.owned.frame.push(id); D.frame = id; }
-  else D.inv[id]++;
-  sfx.coin();
-  toast(kind === "power" ? `${it.name} gekocht` : "Gekocht en in gebruik", "coin");
-  showEvents(checkBadges({ bought: true }));
-  save(); render();
-}
-
-/* ================= badges ================= */
-function vBadges() {
-  const got = BADGES.filter(b => D.badges[b.id]).length;
-  return `
-  <header class="hdr"><h1>Badges</h1>${coinPill(D.coins)}</header>
-  <p class="sub">${got} van de ${BADGES.length} verdiend. Elke badge levert munten op.</p>
-  <div class="bar"><div style="width:${(got / BADGES.length) * 100}%"></div></div>
-  <div class="badges mt12">${BADGES.map(b => {
-    const has = D.badges[b.id];
-    return `<div class="badge ${has ? "got" : ""}"><div class="b-ic">${has ? b.ic : ICON.lock}</div><b>${b.name}</b><small>${b.desc}</small>
-      <span class="b-rw">${has ? keyNL(has) : `${ICON.coin}${b.reward}`}</span></div>`;
-  }).join("")}</div>`;
-}
-
-/* ================= ik / voortgang ================= */
+/* ================= voortgang ================= */
 function vMe() {
-  const li = levelInfo(D.xp), s = streaks();
+  const s = streaks();
   const tiles = [
-    [s.current, "dagen reeks"], [s.longest, "langste reeks"], [D.bestCombo, "meeste op rij"],
+    [s.current, "dagen op rij"], [s.longest, "langste reeks"], [D.bestCombo, "max op rij"],
     [D.stats.correct, "vragen goed"], [D.stats.total ? Math.round((D.stats.correct / D.stats.total) * 100) + "%" : "–", "goed"], [totalStars(), "sterren"]
   ];
   const catRows = CATS.filter(C => D.stats.cats[C.id] && D.stats.cats[C.id].n).map(C => {
@@ -359,25 +257,19 @@ function vMe() {
   const recs = Object.values(D.records).sort((a, b) => b.n - a.n).slice(0, 6);
   const dT = catDiff("tafels"), T = TBL[dT];
   return `
-  <header class="hdr"><h1>Ik</h1><div class="row"><button class="icon-btn" data-act="go" data-to="profiles" aria-label="Profielen">${ICON.users}</button><button class="icon-btn" data-act="go" data-to="settings" aria-label="Instellingen">${ICON.gear}</button></div></header>
-  <div class="card me-card">
-    <div class="avatar-xl">${ring()}</div>
-    <div class="me-txt"><b>${esc(D.name) || "Speler"}</b><span>Level ${li.L} · ${li.title}</span>
-      <div class="xpbar"><div style="width:${li.pct * 100}%"></div></div><small class="muted">Nog ${li.toNext} XP tot level ${li.L + 1}</small></div>
-  </div>
-  <div class="row mt12 inv"><span class="pill">${ICON.coin}${D.coins} munten</span><span class="pill">${ICON.wand}${D.inv.joker} ${D.inv.joker === 1 ? "joker" : "jokers"}</span><span class="pill">${ICON.clock}${D.inv.time}× extra tijd</span><span class="pill">${ICON.bolt}${D.inv.boost} ${D.inv.boost === 1 ? "booster" : "boosters"}</span><span class="pill">${ICON.shield}${D.inv.freeze} ${D.inv.freeze === 1 ? "beschermer" : "beschermers"}</span></div>
-  <div class="tiles mt12">${tiles.map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join("")}</div>
+  <header class="hdr"><h1>Voortgang</h1><button class="icon-btn" data-act="go" data-to="settings" aria-label="Instellingen">${ICON.gear}</button></header>
+  <div class="tiles">${tiles.map(([v, l]) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`).join("")}</div>
   <h2>Vragen per dag</h2>
   <div class="card chart-card" id="chartCard"><div id="chart"></div><div class="tip hidden" id="tip"></div>
     <details><summary>Bekijk als tabel</summary><div id="chartTable"></div></details></div>
   <h2>Per onderwerp</h2>
   ${catRows ? `<div class="card">${catRows}</div>` : '<div class="empty-card">Nog niks geoefend. Kies een onderwerp op het startscherm.</div>'}
-  <h2>Race-records</h2>
-  <div class="tlist">${recs.length ? recs.map(r => `<div class="li"><span>${esc(r.label || "")}</span><b>${r.n}</b></div>`).join("") : '<div class="empty-card">Nog geen records. Probeer de Race-modus.</div>'}</div>
-  <h2>Sterren tafels (${DIFFS[dT].toLowerCase()})</h2>
-  <div class="card"><div class="grid big" style="grid-template-columns:repeat(5,1fr)">
+  <h2>Uitbetalingstafels (${CAT.tafels.levels[dT].toLowerCase()})</h2>
+  <div class="card"><div class="grid big" style="grid-template-columns:repeat(${Math.min(5, T.list.length)},1fr)">
     ${T.list.map(t => `<div class="t static"><span class="n">${t}</span>${starsHtml(tableStars("tafels", t, dT))}</div>`).join("")}</div>
-    <p class="muted small mt10">1 ster: de helft van de sommen goed. 2 sterren: alle sommen goed. 3 sterren: alles goed en gemiddeld binnen 5 seconden. Telt steeds je laatste antwoord per som.</p></div>`;
+    <p class="muted small mt10">1 ster: de helft van de sommen goed. 2 sterren: alle sommen goed. 3 sterren: alles goed en gemiddeld binnen 5 seconden. Telt steeds je laatste antwoord per som.</p></div>
+  <h2>Race-records</h2>
+  <div class="tlist">${recs.length ? recs.map(r => `<div class="li"><span>${esc(r.label || "")}</span><b>${r.n}</b></div>`).join("") : '<div class="empty-card">Nog geen records. Probeer de Race-modus.</div>'}</div>`;
 }
 
 function renderChart() {
@@ -385,7 +277,7 @@ function renderChart() {
   for (let i = DAYS - 1; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i);
     const v = D.days[dayKey(d)] || { n: 0, ok: 0 };
-    data.push({ d, n: v.n, ok: v.ok, frozen: v.frozen, today: i === 0 });
+    data.push({ d, n: v.n, ok: v.ok, today: i === 0 });
   }
   const goal = D.settings.goal, W = 340, H = 180, pl = 30, pr = 6, pt = 12, pb = 24, pw = W - pl - pr, ph = H - pt - pb;
   const max = Math.max(goal, ...data.map(x => x.n));
@@ -412,7 +304,7 @@ function renderChart() {
   const showTip = i => {
     const p = data[i], hit = card.querySelector(`.hit[data-i="${i}"]`);
     card.querySelectorAll(".hit").forEach(h => h.classList.toggle("active", h === hit));
-    tip.textContent = `${dateNL(p.d)} · ${p.n} ${p.n === 1 ? "vraag" : "vragen"}` + (p.n ? ` · ${Math.round((p.ok / p.n) * 100)}% goed` : "") + (p.frozen ? " · beschermd" : "");
+    tip.textContent = `${dateNL(p.d)} · ${p.n} ${p.n === 1 ? "vraag" : "vragen"}` + (p.n ? ` · ${Math.round((p.ok / p.n) * 100)}% goed` : "");
     tip.classList.remove("hidden");
     const hb = hit.getBoundingClientRect(), cb = card.getBoundingClientRect(), half = tip.offsetWidth / 2;
     tip.style.left = Math.max(half + 4, Math.min(cb.width - half - 4, hb.left - cb.left + hb.width / 2)) + "px";
@@ -432,12 +324,8 @@ function vSettings() {
   const st = D.settings;
   return `
   <header class="hdr"><div class="title">${backBtn("me")}<h1>Instellingen</h1></div></header>
-  <h2>Profiel</h2>
   <label class="lbl" for="sname">Naam</label>
   <input class="input" id="sname" maxlength="20" value="${esc(D.name)}" autocomplete="off">
-  <label class="lbl mt12">Avatar</label>
-  <div class="av-row">${D.owned.avatar.map(id => `<button class="av-pick ${D.avatar === id ? "on" : ""}" data-act="useavatar" data-id="${id}">${avatarE(id)}</button>`).join("")}</div>
-  <p class="muted small">Meer avatars vind je in de winkel.</p>
   <h2>Standaardniveau</h2>
   ${seg("set", DIFFS.map((l, i) => [i, l]), D.diff, 'data-key="diff"')}
   <p class="sub small">Zet alle onderwerpen op dit niveau. Per onderwerp kun je het daarna nog aanpassen.</p>
@@ -457,58 +345,40 @@ function vSettings() {
   <div class="stack">
     <button class="btn sec" data-act="export">${ICON.down}Back-up maken</button>
     <button class="btn sec" data-act="import">${ICON.up}Back-up terugzetten</button>
-    <button class="btn danger" data-act="reset">Voortgang van dit profiel wissen</button>
-    ${meta.profiles.length > 1 ? '<button class="btn danger" data-act="delprofile">Dit profiel verwijderen</button>' : ""}
+    <button class="btn danger" data-act="reset">Voortgang wissen</button>
   </div>
-  <p class="muted small center mt16">Croupier Trainer 1.0</p>`;
-}
-
-function vProfiles() {
-  return `
-  <header class="hdr"><div class="title">${backBtn("me")}<h1>Profielen</h1></div></header>
-  <p class="sub">Elk profiel heeft zijn eigen voortgang, munten en badges. Handig als je de app op één telefoon met iemand anders deelt.</p>
-  <div class="tlist">${meta.profiles.map(p => {
-    const li = levelInfo(p.xp || 0), active = p.id === meta.active;
-    return `<button class="prof ${active ? "on" : ""}" data-act="switchprof" data-id="${p.id}"><span class="av-md">${avatarE(p.avatar)}</span><span class="prof-t"><b>${esc(p.name) || "Nieuw profiel"}</b><small>Level ${li.L} · ${li.title}</small></span>${active ? '<span class="pill on">Actief</span>' : ""}</button>`;
-  }).join("")}</div>
-  <div class="foot"><button class="btn" data-act="newprofile">${ICON.plus}Nieuw profiel</button></div>`;
+  <p class="muted small center mt16">Croupier Trainer</p>`;
 }
 
 /* ================= welkom ================= */
 function vOnboard() {
-  const ob = state.ob;
-  if (ob.step === 0) return `
-    <div class="onb-hero"><img src="icon-192.png" alt="" class="logo"><h1>Welkom bij Croupier Trainer</h1>
-    <p class="sub">Oefen alles wat je voor de croupieropleiding moet kennen, per onderwerp of door elkaar. Verdien munten, sterren en badges terwijl je leert.</p></div>
+  if (!state.obStep) return `
+    <div class="onb-hero"><img src="icon-192.png" alt="" class="logo"><h1>Croupier Trainer</h1>
+    <p class="sub">Oefen de stof van de croupieropleiding, per onderwerp of alles door elkaar.</p></div>
     <label class="lbl" for="obname">Hoe heet je?</label>
-    <input class="input" id="obname" maxlength="20" value="${esc(ob.name)}" placeholder="Je naam" autocomplete="off">
+    <input class="input" id="obname" maxlength="20" value="${esc(state.obName)}" placeholder="Je naam" autocomplete="off">
     <div class="foot"><button class="btn" data-act="ob" data-step="1">Volgende</button></div>`;
-  if (ob.step === 1) return `
-    <div class="onb-hero"><h1>Kies je avatar</h1><p class="sub">Later kun je er meer kopen in de winkel.</p></div>
-    <div class="av-row big">${FREE_AVATARS.map(id => `<button class="av-pick ${ob.avatar === id ? "on" : ""}" data-act="obav" data-id="${id}">${avatarE(id)}</button>`).join("")}</div>
-    <div class="foot"><button class="btn" data-act="ob" data-step="2">Volgende</button><button class="btn ghost" data-act="ob" data-step="0">Terug</button></div>`;
   return `
     <div class="onb-hero"><h1>Waar begin je?</h1><p class="sub">Dit bepaalt tot hoever de tafels gaan. Je kunt het altijd aanpassen.</p></div>
     <div class="lvls">
-      <button class="lvl" data-act="obdone" data-v="0"><b>Makkelijk</b><span>Tafels tot en met ×10</span><small>Goed om de tafels eerst in je hoofd te krijgen</small></button>
+      <button class="lvl" data-act="obdone" data-v="0"><b>Makkelijk</b><span>Tafels tot en met ×10</span><small>Om de tafels eerst in je hoofd te krijgen</small></button>
       <button class="lvl" data-act="obdone" data-v="1"><b>Gemiddeld</b><span>Tafels tot en met ×20</span><small>Wat je voor de opleiding moet kennen</small></button>
-      <button class="lvl" data-act="obdone" data-v="2"><b>Moeilijk</b><span>Tafels tot en met ×30</span><small>Extra uitdaging voor als ×20 vlot gaat</small></button>
+      <button class="lvl" data-act="obdone" data-v="2"><b>Moeilijk</b><span>Tafels tot en met ×30</span><small>Extra uitdaging als ×20 vlot gaat</small></button>
     </div>
-    <div class="foot"><button class="btn ghost" data-act="ob" data-step="1">Terug</button></div>`;
+    <div class="foot"><button class="btn ghost" data-act="ob" data-step="0">Terug</button></div>`;
 }
 
 /* ================= resultaat ================= */
 function vResult(res) {
   const sub = res.mode === "race" ? "goed in 60 seconden" : res.n ? `${res.good} van de ${res.n} goed` : "";
-  const fmtS = s => s.toFixed(1).replace(".", ",") + "s";
+  const fmtS = s => s.toFixed(1).replace(".", ",") + " s";
   return `
   <div class="res-head">
     <h1>${res.title}</h1>
     <div class="score">${res.mode === "race" ? res.good : res.n ? res.pct + "%" : "–"}</div>
     <div class="score-sub">${sub}</div>
-    <div class="row center mt10"><span class="coin-pill">${ICON.coin}<b>+${res.earned}</b></span><span class="pill xp">+${res.xp} XP</span></div>
   </div>
-  <div class="highlights">${res.hl.map(h => `<div class="hl ${h.cls}">${h.emoji ? `<span class="hl-e">${h.emoji}</span>` : h.icon || ""}<span>${h.text}</span>${h.stars ? starsHtml(h.stars) : ""}</div>`).join("")}</div>
+  ${res.hl.length ? `<div class="highlights">${res.hl.map(h => `<div class="hl ${h.cls}">${h.icon || ""}<span>${h.text}</span>${h.stars ? starsHtml(h.stars) : ""}</div>`).join("")}</div>` : ""}
   <div class="stats">
     <div class="stat g"><b>${res.good}</b><small>goed</small></div>
     <div class="stat r"><b>${res.n - res.good}</b><small>fout</small></div>
@@ -518,22 +388,18 @@ function vResult(res) {
   ${res.wrong.length ? `<h2>Fouten</h2><div class="tlist">${res.wrong.map(x => `<div class="li"><span>${x.t}</span><span><span class="x">${x.given === null ? "tijd op" : x.given}</span> → <span class="c">${String(x.a).replace(".", ",").replace("-", "−")}</span></span></div>`).join("")}</div>` : ""}
   <div class="foot">
     ${res.retryItems.length ? '<button class="btn" data-act="retry">Oefen mijn fouten</button>' : ""}
-    <button class="btn sec" data-act="again">${res.cfg.kind === "daily" ? "Nog een keer (zonder beloning)" : { toets: "Zelfde toets opnieuw", oefen: "Verder oefenen", race: "Nog een race" }[res.mode]}</button>
+    <button class="btn sec" data-act="again">${{ toets: "Zelfde toets opnieuw", oefen: "Verder oefenen", race: "Nog een race" }[res.mode]}</button>
     <button class="btn ghost" data-act="go" data-to="home">Terug naar start</button>
   </div>`;
 }
 
-const VIEWS = { home: vHome, cat: vCat, tests: vTests, builder: vBuilder, shop: vShop, badges: vBadges, me: vMe, settings: vSettings, profiles: vProfiles, onboard: vOnboard, result: vResult };
+const VIEWS = { home: vHome, cat: vCat, tests: vTests, builder: vBuilder, me: vMe, settings: vSettings, onboard: vOnboard, result: vResult };
 const AFTER = {
   me: renderChart,
   builder: () => { $("tname").addEventListener("input", e => { state.draft.name = e.target.value; }); },
   settings: () => { $("sname").addEventListener("change", e => { D.name = e.target.value.trim().slice(0, 20); save(); toast("Naam opgeslagen", "good"); }); },
-  onboard: () => { const i = $("obname"); if (i) i.addEventListener("input", e => { state.ob.name = e.target.value; }); }
+  onboard: () => { const i = $("obname"); if (i) i.addEventListener("input", e => { state.obName = e.target.value; }); }
 };
-
-function showEvents(ev) {
-  ev.forEach(e => { if (e.type === "badge") { toast(`${e.b.ic} Badge: ${e.b.name} +${e.coins}`, "badge"); sfx.win(); } });
-}
 
 /* ================= acties ================= */
 const ACT = {
@@ -553,11 +419,10 @@ const ACT = {
     const id = state.arg, d = catDiff(id);
     const list = TBL[d].list.map(t => [t, tableDiff(id, t, d)]).filter(x => x[1] !== null && x[1] >= 1.6);
     if (!list.length) { toast("Nog geen lastige tafels gevonden", "info"); return; }
-    D.sel[id] = list.sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]).sort((a, b) => a - b);
+    D.sel[id] = list.sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]).sort((a, b) => a - b);
     save(); render();
   },
   start: el => { sfx.unlock(); startCat(el.dataset.id); },
-  daily: () => { sfx.unlock(); startDaily(); },
   mistakes: () => { sfx.unlock(); startMistakes(); },
 
   newtest: () => { state.draft = newDraft(null); go("builder"); },
@@ -569,12 +434,12 @@ const ACT = {
   addpreset: el => {
     const p = PRESETS[+el.dataset.i];
     D.tests.unshift({ id: "t" + Date.now().toString(36), name: p.name, parts: JSON.parse(JSON.stringify(p.parts)), count: p.count, limit: p.limit, best: null });
-    showEvents(checkBadges({})); save(); toast("Toegevoegd aan je toetsen", "good"); render();
+    save(); toast("Toegevoegd aan je toetsen", "good"); render();
   },
   ptoggle: el => {
     const c = el.dataset.cat, dr = state.draft;
     if (dr.parts[c]) delete dr.parts[c];
-    else { const d = catDiff(c); dr.parts[c] = { d, tables: CAT[c].tables ? TBL[d].list.slice() : undefined }; }
+    else { const d = catDiff(c); dr.parts[c] = { d, tables: isTables(CAT[c]) ? TBL[d].list.slice() : undefined }; }
     render();
   },
   pdiff: el => {
@@ -593,19 +458,13 @@ const ACT = {
   dlimit: el => { state.draft.limit = +el.dataset.v; render(); },
   savetest: () => saveDraft(),
 
-  shoptab: el => { state.shopTab = el.dataset.v; render(); },
-  buy: el => buy(el.dataset.kind, el.dataset.id),
-  usetheme: el => { D.theme = el.dataset.id; applyTheme(); save(); render(); },
-  useframe: el => { if (D.owned.frame.includes(el.dataset.id)) { D.frame = el.dataset.id; save(); render(); } },
-  useavatar: el => { if (D.owned.avatar.includes(el.dataset.id)) { D.avatar = el.dataset.id; save(); render(); } },
-
   set: el => {
     const k = el.dataset.key, v = el.dataset.v;
     if (k === "diff") { D.diff = +v; D.catDiff = {}; }
     else if (k === "goal") {
       D.settings.goal = +v;
       const t = D.days[dayKey()];
-      if (t && !t.met && t.n >= D.settings.goal) { t.met = true; addCoins(20); toast("Dagdoel gehaald! +20 munten", "good"); }
+      if (t && !t.met && t.n >= D.settings.goal) { t.met = true; toast("Dagdoel gehaald", "good"); }
     }
     else if (k === "sound" || k === "vibrate") { D.settings[k] = v === "true"; if (k === "sound" && D.settings.sound) { sfx.unlock(); sfx.good(); } }
     else D.settings[k] = v;
@@ -620,23 +479,18 @@ const ACT = {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   },
   import: () => $("importFile").click(),
-  reset: () => { if (confirm("Alle voortgang, munten, badges en toetsen van dit profiel wissen? Dit kan niet ongedaan worden.")) resetProfile(); },
-  delprofile: () => { if (confirm(`Profiel "${D.name || "zonder naam"}" helemaal verwijderen?`)) deleteProfile(meta.active); },
-  switchprof: el => { if (el.dataset.id !== meta.active) switchProfile(el.dataset.id); },
-  newprofile: () => createProfile(),
+  reset: () => { if (confirm("Al je voortgang en toetsen wissen? Dit kan niet ongedaan worden.")) resetProfile(); },
 
   ob: el => {
-    const i = $("obname"); if (i) state.ob.name = i.value;
-    if (+el.dataset.step === 1 && !state.ob.name.trim()) { toast("Vul eerst je naam in", "info"); return; }
-    state.ob.step = +el.dataset.step; render();
+    const i = $("obname"); if (i) state.obName = i.value;
+    if (+el.dataset.step === 1 && !state.obName.trim()) { toast("Vul eerst je naam in", "info"); return; }
+    state.obStep = +el.dataset.step; render();
   },
-  obav: el => { state.ob.avatar = el.dataset.id; render(); },
   obdone: el => {
-    D.name = state.ob.name.trim().slice(0, 20); D.avatar = state.ob.avatar;
+    D.name = state.obName.trim().slice(0, 20);
     D.diff = +el.dataset.v; D.catDiff = {};
-    D.onboarded = true; addCoins(50); save();
-    sfx.unlock(); sfx.win(); confetti();
-    toast("Je krijgt 50 munten om mee te beginnen!", "coin");
+    D.onboarded = true; save();
+    sfx.unlock();
     state.screen = "home";
     importFromHash();
     render();
@@ -660,7 +514,7 @@ $("importFile").addEventListener("change", async e => {
   if (!f) return;
   try {
     const obj = JSON.parse(await f.text());
-    if (!confirm("De voortgang van dit profiel vervangen door deze back-up?")) return;
+    if (!confirm("Je huidige voortgang vervangen door deze back-up?")) return;
     if (!importData(obj)) toast("Dit is geen geldige back-up", "bad");
   } catch (err) { toast("Dit bestand kon niet gelezen worden", "bad"); }
 });
@@ -668,15 +522,9 @@ window.addEventListener("hashchange", () => { if (D.onboarded && location.hash.s
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 
 /* ================= opstarten ================= */
-initQuiz(res => {
-  state.lastResult = res;
-  go("result", res);
-  if (res.party) setTimeout(() => { confetti(); sfx.win(); }, 250);
-});
+initQuiz(res => { state.lastResult = res; go("result", res); });
 applyTheme();
-state.ob.name = D.name; state.ob.avatar = D.avatar;
-const frozen = applyFreezes();
-if (frozen) setTimeout(() => toast(`Je reeksbeschermer heeft je reeks gered (${frozen} ${frozen === 1 ? "dag" : "dagen"})`, "good"), 600);
+state.obName = D.name;
 if (!D.onboarded) state.screen = "onboard";
 else importFromHash();
 render();

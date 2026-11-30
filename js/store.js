@@ -1,26 +1,20 @@
 // Opslag per profiel. Alles blijft lokaal op het apparaat (localStorage).
 const META = "croupier_meta", PFX = "croupier_p_";
-const FREE = ["fox", "panda", "frog", "cat"];
-
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export function defaults() {
   return {
-    name: "", avatar: "fox", onboarded: false, migrated: false,
+    name: "", onboarded: false,
     diff: 1, catDiff: {}, sel: { tafels: [5, 8, 11, 17, 35] }, mode: "oefen", count: 25,
     facts: {}, days: {}, records: {}, best: {}, bestCombo: 0,
-    coins: 0, xp: 0,
-    owned: { theme: ["casino", "blauw"], avatar: FREE.slice(), frame: ["none"] },
-    inv: { joker: 1, time: 1, freeze: 0, boost: 0 },
-    theme: "casino", frame: "none", badges: {},
-    stats: { correct: 0, total: 0, cats: {}, perfect: 0, daily: 0, coinsEarned: 0 },
-    tests: [], mistakes: {}, daily: {},
+    stats: { correct: 0, total: 0, cats: {} },
+    tests: [], mistakes: {},
     settings: { sound: true, vibrate: true, dark: "auto", goal: 50, keypad: "phone" }
   };
 }
-const NESTED = ["sel", "owned", "inv", "stats", "settings", "catDiff"];
+const NESTED = ["sel", "stats", "settings", "catDiff"];
 function hydrate(d) {
   const def = defaults();
   if (!d || typeof d !== "object") return def;
@@ -35,7 +29,7 @@ export const meta = read(META) || { profiles: [], active: null };
 if (!meta.profiles.length) {
   const id = newId();
   write(PFX + id, defaults());
-  meta.profiles.push({ id, name: "", avatar: "fox", xp: 0 });
+  meta.profiles.push({ id, name: "" });
   meta.active = id;
   write(META, meta);
 }
@@ -46,7 +40,7 @@ export const D = hydrate(read(PFX + meta.active));
 export function save() {
   write(PFX + meta.active, D);
   const p = meta.profiles.find(p => p.id === meta.active);
-  if (p) { p.name = D.name; p.avatar = D.avatar; p.xp = D.xp; }
+  if (p) p.name = D.name;
   write(META, meta);
 }
 export function switchProfile(id) { save(); meta.active = id; write(META, meta); location.reload(); }
@@ -54,7 +48,7 @@ export function createProfile() {
   save();
   const id = newId();
   write(PFX + id, defaults());
-  meta.profiles.push({ id, name: "", avatar: "fox", xp: 0 });
+  meta.profiles.push({ id, name: "" });
   meta.active = id; write(META, meta); location.reload();
 }
 export function deleteProfile(id) {
@@ -62,13 +56,13 @@ export function deleteProfile(id) {
   try { localStorage.removeItem(PFX + id); } catch (e) {}
   if (!meta.profiles.length) {
     const nid = newId(); write(PFX + nid, defaults());
-    meta.profiles.push({ id: nid, name: "", avatar: "fox", xp: 0 });
+    meta.profiles.push({ id: nid, name: "" });
   }
   meta.active = meta.profiles[0].id; write(META, meta); location.reload();
 }
 export function resetProfile() {
   const fresh = defaults();
-  Object.assign(fresh, { name: D.name, avatar: FREE.includes(D.avatar) ? D.avatar : "fox", onboarded: true, diff: D.diff, settings: D.settings });
+  Object.assign(fresh, { name: D.name, onboarded: true, diff: D.diff, settings: D.settings });
   write(PFX + meta.active, fresh); location.reload();
 }
 export function exportData() { save(); return JSON.stringify({ app: "croupier-trainer", v: 1, data: D }); }
@@ -98,14 +92,4 @@ export function streaks() {
     longest = Math.max(longest, run); prev = dt;
   });
   return { current, longest: Math.max(longest, current), todayMet: !!met(dayKey()) };
-}
-
-/* ---------- levels ---------- */
-const need = L => Math.round(150 * Math.pow(L - 1, 1.6));
-const TITLES = [[1, "Trainee"], [5, "Aspirant-croupier"], [10, "Croupier"], [15, "Ervaren croupier"], [20, "Chef de table"], [30, "Inspecteur"], [40, "Casinolegende"]];
-export function levelInfo(xp) {
-  let L = 1;
-  while (xp >= need(L + 1)) L++;
-  const base = need(L), nx = need(L + 1);
-  return { L, pct: (xp - base) / (nx - base), toNext: nx - xp, title: TITLES.filter(t => L >= t[0]).pop()[1] };
 }

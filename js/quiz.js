@@ -1,11 +1,11 @@
 // De oefen-engine: vragen kiezen, antwoorden nakijken, timers en het resultaat.
-import { D, save, dayKey, streaks, levelInfo } from "./store.js";
+import { D, save, dayKey, streaks } from "./store.js";
 import { CAT, fmt } from "./content.js";
-import { recordAnswer, addCoins, checkBadges, tableStars, factWeight, setCoinMult } from "./game.js";
-import { sfx, confetti, toast } from "./fx.js";
+import { recordAnswer, tableStars, factWeight } from "./game.js";
+import { sfx, toast } from "./fx.js";
 import { $, ICON } from "./ui.js";
 
-const PRAISE = ["Goed!", "Top!", "Prima!", "Knap!", "Lekker bezig!", "Super!", "Yes!", "Netjes!"];
+const PRAISE = ["Goed", "Klopt", "Juist", "Goed zo"];
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const fmtClock = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const RACE_MS = 60000;
@@ -32,8 +32,6 @@ export function initQuiz(cb) {
     else if (e.key === "-") press("−");
   });
   $("qStop").onclick = stop;
-  $("jokerBtn").onclick = useJoker;
-  $("timeBtn").onclick = useTime;
 }
 
 function buildPad(special) {
@@ -67,16 +65,11 @@ export function startQuiz(cfg) {
     cfg, mode, total, parts, fixed: cfg.fixed || null, allowRepeat: poolSize < total,
     recent: [], asked: new Set(), results: [], retry: [],
     cur: null, input: "", locked: false, lastOk: true, lockedAt: 0, pending: null, t0: 0,
-    combo: 0, maxCombo: 0, events: [], coins0: D.stats.coinsEarned || 0, xp0: D.xp,
+    combo: 0, maxCombo: 0, events: [],
     timer: null, endAt: 0, qLimit: cfg.qLimit || 0, qEnd: 0, lastSec: null, done: false,
     starTables, starsBefore: starTables.map(s => tableStars(s.cat, s.t, s.d))
   };
 
-  // Muntenbooster: gaat vanzelf bij een toets, race of uitdaging.
-  setCoinMult(1);
-  S.boost = false;
-  if ((mode === "toets" || mode === "race") && D.inv.boost > 0) { D.inv.boost--; save(); S.boost = true; setCoinMult(2); }
-  $("boostPill").classList.toggle("hidden", !S.boost);
   buildPad([...special]);
   $("qtop").classList.toggle("race", mode === "race");
   $("qtop").classList.remove("urgent");
@@ -152,7 +145,7 @@ function next() {
   $("qcat").textContent = CAT[q.cat].name;
   $("ans").textContent = "";
   $("fb").className = "fb"; $("fb").innerHTML = "";
-  updateTop(); updateTools();
+  updateTop();
   S.t0 = performance.now();
   if (S.qLimit) { S.qEnd = S.t0 + S.qLimit * 1000; $("qtBar").style.width = "100%"; $("qtWrap").classList.remove("low"); }
 }
@@ -165,16 +158,6 @@ function updateTop() {
   } else if (S.mode === "oefen") {
     $("qcount").textContent = `${good} goed · ${done} gedaan`;
   }
-  $("qcoins").innerHTML = ICON.coin + "+" + ((D.stats.coinsEarned || 0) - S.coins0);
-}
-
-function updateTools() {
-  const j = $("jokerBtn"), t = $("timeBtn");
-  j.classList.toggle("hidden", !(D.inv.joker > 0 && !S.fixed));
-  j.innerHTML = ICON.wand + "Joker " + D.inv.joker;
-  j.disabled = S.locked;
-  t.classList.toggle("hidden", !(S.mode === "race" && D.inv.time > 0));
-  t.innerHTML = ICON.clock + "+15s " + D.inv.time;
 }
 
 function showCombo() {
@@ -185,9 +168,7 @@ function showCombo() {
 function handleEvents(ev) {
   ev.forEach(e => {
     S.events.push(e);
-    if (e.type === "goal") { toast(`Dagdoel gehaald! +${e.coins} munten`, "good"); confetti(); sfx.win(); }
-    else if (e.type === "level") { toast(`Level ${e.L}! +${e.coins} munten`, "level"); confetti(); sfx.win(); }
-    else if (e.type === "badge") { toast(`${e.b.ic} Badge: ${e.b.name} +${e.coins}`, "badge"); sfx.win(); }
+    if (e.type === "goal") toast("Dagdoel gehaald", "good");
   });
 }
 
@@ -222,7 +203,6 @@ function submit(timedOut) {
   if (ok) {
     S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
     if (S.combo > D.bestCombo) D.bestCombo = S.combo;
-    if (S.combo % 5 === 0) S.comboCoins = addCoins(1);
   } else S.combo = 0;
 
   const ev = recordAnswer(q, ok, secs);
@@ -232,40 +212,24 @@ function submit(timedOut) {
   const fb = $("fb");
   if (ok) {
     fb.className = "fb good";
-    fb.textContent = S.combo >= 5 && S.combo % 5 === 0 ? `${S.combo} op rij! +${S.comboCoins} ${S.comboCoins === 1 ? "munt" : "munten"}` : rnd(PRAISE);
-    if (S.combo % 5 === 0) sfx.combo(); else sfx.good();
+    fb.textContent = S.combo >= 5 && S.combo % 5 === 0 ? `${S.combo} op rij goed` : rnd(PRAISE);
+    sfx.good();
   } else {
     fb.className = "fb bad";
-    fb.innerHTML = `${timedOut ? "Tijd is op!" : "Bijna!"} Het is ${fmt(q.a)}${q.hint ? `<small>${q.hint}</small>` : ""}<small class="tap">Tik om verder te gaan</small>`;
+    fb.innerHTML = `${timedOut ? "Tijd is op." : "Niet goed."} Het is ${fmt(q.a)}${q.hint ? `<small>${q.hint}</small>` : ""}<small class="tap">Tik om verder te gaan</small>`;
     sfx.bad();
     if (S.mode === "oefen") S.retry.push({ q, due: S.results.length + 3 });
   }
-  showCombo(); handleEvents(ev); updateTop(); updateTools();
+  showCombo(); handleEvents(ev); updateTop();
   const delay = ok ? (S.mode === "race" ? 250 : 600) : (S.mode === "race" ? 1200 : 3200);
   S.pending = setTimeout(next, delay);
-}
-
-function useJoker() {
-  if (!S || S.locked || S.done || S.fixed || D.inv.joker < 1) return;
-  D.inv.joker--; save();
-  S.locked = true; S.lockedAt = performance.now(); S.lastOk = true;
-  $("fb").className = "fb info";
-  $("fb").textContent = `Joker! Het antwoord was ${fmt(S.cur.a)}`;
-  sfx.coin(); updateTools();
-  S.pending = setTimeout(next, 1400);
-}
-function useTime() {
-  if (!S || S.done || S.mode !== "race" || D.inv.time < 1) return;
-  D.inv.time--; save();
-  S.endAt += 15000;
-  toast("+15 seconden", "good"); sfx.coin(); updateTools();
 }
 
 function stop() {
   if (!S || S.done) return;
   const n = S.results.length;
   if (S.mode === "toets" && n < S.total) {
-    const msg = S.cfg.kind === "daily" ? "Stoppen? Dan krijg je geen beloning voor de uitdaging." : "Toets stoppen? Je ziet dan het resultaat tot nu toe.";
+    const msg = "Toets stoppen? Je ziet dan het resultaat tot nu toe.";
     if (!confirm(msg)) return;
     return finish(true);
   }
@@ -282,36 +246,27 @@ function finish(aborted) {
   const pct = n ? Math.round((good / n) * 100) : 0;
   const complete = !aborted && n >= S.total;
   const hl = [];
-  let party = false;
 
   // Race-record
   if (S.mode === "race" && !aborted && cfg.recordKey) {
     const prev = D.records[cfg.recordKey];
     if (good > 0 && (!prev || good > prev.n)) {
       D.records[cfg.recordKey] = { n: good, d: dayKey(), label: cfg.recordLabel };
-      const c = prev ? addCoins(10) : 0;
-      if (prev) party = true;
-      hl.push({ cls: "gold", icon: ICON.trophy, text: prev ? `Nieuw record! Vorige was ${prev.n}. +${c} munten` : "Eerste record neergezet!" });
+      hl.push({ cls: "gold", icon: ICON.trophy, text: prev ? `Nieuw record. Vorige was ${prev.n}.` : "Eerste record neergezet." });
     } else if (prev) hl.push({ cls: "", icon: ICON.trophy, text: `Record: ${prev.n}. Nog ${prev.n - good + 1} voor een nieuw record.` });
   }
 
-  // Nieuwe sterren voor tafels
+  // Nieuwe sterren per tafel
   S.starTables.forEach((s, i) => {
     const before = S.starsBefore[i], after = tableStars(s.cat, s.t, s.d);
-    if (after > before) {
-      const c = addCoins(5 * (after - before)); party = true;
-      hl.push({ cls: "gold", text: `${CAT[s.cat].name}: tafel van ${s.t}. +${c} munten`, stars: after });
-    }
+    if (after > before) hl.push({ cls: "gold", text: `Tafel van ${s.t}: ${after} ${after === 1 ? "ster" : "sterren"}`, stars: after });
   });
 
-  // Sterren voor andere onderdelen (toets van 10+ vragen)
+  // Sterren voor onderwerpen zonder tafels (toets van 10+ vragen)
   if (S.mode === "toets" && complete && cfg.bestKey && n >= 10) {
     const st = pct === 100 ? 3 : pct >= 85 ? 2 : pct >= 60 ? 1 : 0;
     const prev = D.best[cfg.bestKey] || { pct: 0, stars: 0 };
-    if (st > prev.stars) {
-      const c = addCoins(5 * (st - prev.stars)); party = true;
-      hl.push({ cls: "gold", text: `${cfg.title}: nieuwe ${st === 1 ? "ster" : "sterren"}! +${c} munten`, stars: st });
-    }
+    if (st > prev.stars) hl.push({ cls: "gold", text: `${cfg.title}: ${st} ${st === 1 ? "ster" : "sterren"}`, stars: st });
     D.best[cfg.bestKey] = { pct: Math.max(prev.pct, pct), stars: Math.max(prev.stars, st) };
   }
 
@@ -319,37 +274,19 @@ function finish(aborted) {
   if (cfg.testId && complete) {
     const t = D.tests.find(x => x.id === cfg.testId);
     if (t && (!t.best || pct > t.best.pct)) {
-      if (t.best) hl.push({ cls: "gold", icon: ICON.trophy, text: `Persoonlijk record voor deze toets! Vorige keer ${t.best.pct}%.` });
+      if (t.best) hl.push({ cls: "gold", icon: ICON.trophy, text: `Beste score voor deze toets. Vorige keer ${t.best.pct}%.` });
       t.best = { pct, d: dayKey() };
     }
   }
 
-  // Dagelijkse uitdaging
-  if (cfg.kind === "daily" && complete && !D.daily[dayKey()]) {
-    D.daily[dayKey()] = { pct }; D.stats.daily++; party = true;
-    const c = addCoins(20 + (pct === 100 ? 10 : 0));
-    hl.push({ cls: "green", icon: ICON.bolt, text: `Dagelijkse uitdaging voltooid! +${c} munten` });
-  }
-
-  // Bonus voor een volledige toets
-  if (S.mode === "toets" && complete && n >= 10) {
-    const c = addCoins(5);
-    hl.push({ cls: "", icon: ICON.check, text: `Toets afgemaakt: +${c} munten` });
-    if (pct === 100) { const b = addCoins(10); D.stats.perfect++; party = true; hl.push({ cls: "gold", text: `Foutloos! +${b} bonusmunten` }); }
-  }
-
-  handleEvents(checkBadges({ fin: !aborted, mode: S.mode, n, good, avg }));
+  if (S.mode === "toets" && complete && n >= 10 && pct === 100) hl.push({ cls: "green", icon: ICON.check, text: "Foutloos." });
   S.events.forEach(e => {
     if (e.type === "goal") { const st = streaks(); hl.push({ cls: "green", icon: ICON.check, text: `Dagdoel gehaald. Reeks: ${st.current} ${st.current === 1 ? "dag" : "dagen"}.` }); }
-    if (e.type === "level") { party = true; hl.push({ cls: "gold", text: `Level ${e.L} bereikt: ${levelInfo(D.xp).title}!` }); }
-    if (e.type === "badge") { party = true; hl.push({ cls: "purple", emoji: e.b.ic, text: `Nieuwe badge: ${e.b.name} (+${e.coins})` }); }
   });
-  if (S.boost) hl.push({ cls: "purple", icon: ICON.bolt, text: "Muntenbooster gebruikt: alle munten telden dubbel." });
-  setCoinMult(1);
-  if (S.maxCombo >= 5) hl.push({ cls: "", icon: ICON.flame, text: `${S.maxCombo} op rij goed${S.maxCombo >= D.bestCombo ? ", je beste ooit" : ""}.` });
+  if (S.maxCombo >= 5) hl.push({ cls: "", icon: ICON.flame, text: `${S.maxCombo} op rij goed${S.maxCombo >= D.bestCombo ? ", je beste tot nu toe" : ""}.` });
   save();
 
-  // Lastigste sommen uit deze sessie
+  // Lastigste vragen uit deze sessie
   const weakMap = new Map();
   S.parts.forEach(p => (p.items || []).forEach(q => { if (q.fk && D.facts[q.fk] && D.facts[q.fk].n && factWeight(q.fk) >= 3) weakMap.set(q.key, q); }));
   const weak = [...weakMap.values()].sort((a, b) => factWeight(b.fk) - factWeight(a.fk)).slice(0, 12);
@@ -358,10 +295,9 @@ function finish(aborted) {
   wrong.forEach(x => retryMap.set(x.q.key, x.q));
   weak.forEach(q => retryMap.set(q.key, q));
 
-  const title = cfg.kind === "daily" ? "Uitdaging klaar" : { toets: "Toets klaar", oefen: "Goed geoefend", race: "Tijd is om!" }[S.mode];
+  const title = { toets: "Toets klaar", oefen: "Goed geoefend", race: "Tijd is om" }[S.mode];
   const res = {
-    cfg, title, mode: S.mode, n, good, pct, avg, aborted,
-    earned: (D.stats.coinsEarned || 0) - S.coins0, xp: D.xp - S.xp0, hl, party,
+    cfg, title, mode: S.mode, n, good, pct, avg, aborted, hl,
     wrong: wrong.map(x => ({ t: x.q.t, given: x.given, a: x.q.a })), weak, retryItems: [...retryMap.values()]
   };
   $("quiz").classList.add("hidden");
