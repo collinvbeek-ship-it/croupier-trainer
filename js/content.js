@@ -66,7 +66,7 @@ const BET_NAMES = BETS.map(b => b.name);
 function betItem(d) {
   const bet = randomBet(d), B = BET[bet.type];
   return Q("inzetten", "", B.p, `${B.name}${B.fr ? ` (${B.fr})` : ""} op ${bet.label}: ${B.p} tegen 1`, {
-    t: `${B.name} ${bet.label}`, visual: tableSVG(bet), noEq: true,
+    t: `${B.name}: ${bet.label}`, visual: tableSVG(bet), noEq: true,
     steps: [
       { kind: "choice", name: "inzet", label: "Welke inzet ligt hier?", choices: BET_NAMES, a: BETS.indexOf(B) },
       { kind: "num", name: "uitbetaling", label: "Wat is de uitbetaling?", unit: "tegen 1", a: B.p }

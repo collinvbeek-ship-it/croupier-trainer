@@ -305,10 +305,26 @@ function stop() {
   finish(false);
 }
 
+// Vangnet: wat er ook misgaat bij het afronden, het resultaat komt altijd in beeld.
 function finish(aborted) {
   if (!S || S.done) return;
   S.done = true;
-  clearInterval(S.timer); clearTimeout(S.pending);
+  clearInterval(S.timer); clearTimeout(S.pending); clearTimeout(S.stepTimer);
+  let res;
+  try { res = buildResult(aborted); }
+  catch (e) {
+    console.error(e);
+    const r = S.results, n = r.reduce((s, x) => s + (x.parts || 1), 0), good = r.reduce((s, x) => s + (x.good ?? (x.ok ? 1 : 0)), 0);
+    res = { cfg: S.cfg, title: "Klaar", mode: S.mode, n, good, pct: n ? Math.round((good / n) * 100) : 0,
+      avg: r.length ? r.reduce((s, x) => s + x.secs, 0) / r.length : 0, aborted, hl: [], weak: [], retryItems: r.filter(x => !x.ok).map(x => x.q), items: perQuestion(r) };
+  }
+  try { save(); } catch (e) {}
+  $("quiz").classList.add("hidden");
+  onDone(res);
+}
+const perQuestion = r => r.map(x => ({ t: x.q.t, ok: x.ok, good: x.good ?? (x.ok ? 1 : 0), parts: x.parts || 1, given: x.given, a: x.q.answerText || x.q.a, secs: x.secs }));
+
+function buildResult(aborted) {
   const cfg = S.cfg, r = S.results, n = r.reduce((s, x) => s + x.parts, 0), good = r.reduce((s, x) => s + x.good, 0);
   const avg = r.length ? r.reduce((s, x) => s + x.secs, 0) / r.length : 0;
   const pct = n ? Math.round((good / n) * 100) : 0;
@@ -363,8 +379,7 @@ function finish(aborted) {
   const title = { toets: "Toets klaar", oefen: "Goed geoefend", race: "Tijd is om" }[S.mode];
   const res = {
     cfg, title, mode: S.mode, n, good, pct, avg, aborted, hl,
-    wrong: wrong.map(x => ({ t: x.q.t, given: x.given, a: x.q.answerText || x.q.a })), weak, retryItems: [...retryMap.values()]
+    items: perQuestion(r), weak, retryItems: [...retryMap.values()]
   };
-  $("quiz").classList.add("hidden");
-  onDone(res);
+  return res;
 }
