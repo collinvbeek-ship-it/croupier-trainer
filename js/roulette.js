@@ -23,7 +23,7 @@ export const BETS = [
   { id: "split", name: "Split", fr: "cheval", p: 17, inside: true },
   { id: "street", name: "Street", fr: "transversale pleine", p: 11, inside: true },
   { id: "corner", name: "Corner", fr: "carré", p: 8, inside: true },
-  { id: "five", name: "Five number", fr: "", p: 6, inside: true },
+  { id: "five", name: "Top line", fr: "", p: 6, inside: true },
   { id: "six", name: "Six line", fr: "transversale simple", p: 5, inside: true },
   { id: "column", name: "Column", fr: "colonne", p: 2 },
   { id: "dozen", name: "Dozen", fr: "douzaine", p: 2 },
