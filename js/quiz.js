@@ -43,10 +43,19 @@ function buildPad(special) {
     k ? `<button data-k="${k}" class="${k === "−" || k === "," ? "sp" : ""}">${k}</button>` : '<button class="blank" disabled aria-hidden="true"></button>'
   ).join("") + '<button data-k="del" class="del" aria-label="Wissen">⌫</button><button data-k="ok" class="ok wide">OK</button>';
 }
-function buildChoices(choices) {
+function buildChoices(st) {
   const pad = $("pad");
-  pad.className = "pad choice" + (choices.length === 3 ? " c3" : "") + (choices.length % 2 && choices.length !== 3 ? " odd" : "");
-  pad.innerHTML = choices.map((c, i) => `<button data-c="${i}">${c}</button>`).join("");
+  const btn = i => `<button data-c="${i}" class="cbtn ${st.style === "colors" ? "col-" + st.choices[i].toLowerCase() : ""}"><span>${st.choices[i]}</span></button>`;
+  if (st.style === "colors") {
+    pad.className = "pad choice colors";
+    pad.innerHTML = st.choices.map((_, i) => btn(i)).join("");
+  } else if (st.groups) {
+    pad.className = "pad choice grouped";
+    pad.innerHTML = st.groups.map(g => `<div class="cgroup"><div class="cglabel">${g.label}</div><div class="cgrid">${g.idx.map(btn).join("")}</div></div>`).join("");
+  } else {
+    pad.className = "pad choice";
+    pad.innerHTML = `<div class="cgrid">${st.choices.map((_, i) => btn(i)).join("")}</div>`;
+  }
 }
 
 export function startQuiz(cfg) {
@@ -137,7 +146,7 @@ function nextQuestion() {
 }
 
 const sizeFor = t => { const n = t.length + 2; return n <= 9 ? "52px" : n <= 13 ? "42px" : n <= 17 ? "34px" : "28px"; };
-const stepsOf = q => q.steps || (q.choices ? [{ kind: "choice", choices: q.choices, a: q.ai }] : [{ kind: "num", a: q.a }]);
+const stepsOf = q => q.steps || (q.choices ? [{ kind: "choice", choices: q.choices, a: q.ai, style: q.choiceStyle }] : [{ kind: "num", a: q.a }]);
 
 function next() {
   if (!S || S.done) return;
@@ -167,7 +176,7 @@ function renderStep() {
   $("ans").classList.toggle("hidden", st.kind === "choice");
   $("unit").textContent = st.unit || "";
   $("unit").classList.toggle("hidden", !st.unit);
-  if (st.kind === "choice") buildChoices(st.choices); else buildPad(S.special);
+  if (st.kind === "choice") buildChoices(st); else buildPad(S.special);
 }
 
 function updateTop() {
@@ -210,7 +219,12 @@ function choose(i) {
   if (S.busy) return;
   const st = S.st[S.si];
   if (st.kind !== "choice") return;
-  [...$("pad").children].forEach((el, j) => { el.disabled = true; if (j === st.a) el.classList.add("right"); else if (j === i) el.classList.add("wrong"); });
+  $("pad").classList.add("answered");
+  $("pad").querySelectorAll("button[data-c]").forEach(el => {
+    const j = +el.dataset.c;
+    el.disabled = true;
+    if (j === st.a) el.classList.add("right"); else if (j === i) el.classList.add("wrong");
+  });
   stepDone(i === st.a, st.choices[i]);
 }
 

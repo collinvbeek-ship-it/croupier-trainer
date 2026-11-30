@@ -57,18 +57,22 @@ function kleurItem(n) {
   const num = n === "0" || n === "00" ? n : +n, c = colorOf(num);
   return Q("kleuren", n, c, colorHint(num), {
     t: `Kleur van ${n}`, fk: "k" + n, noEq: true,
-    choices: COLORS, ai: COLORS.findIndex(x => x.toLowerCase() === c), answerText: c
+    choices: COLORS, ai: COLORS.findIndex(x => x.toLowerCase() === c), answerText: c, choiceStyle: "colors"
   });
 }
 
 /* ---------- inzetten ---------- */
 const BET_NAMES = BETS.map(b => b.name);
+const BET_GROUPS = [
+  { label: "Inside bets", idx: BETS.map((b, i) => (b.inside ? i : -1)).filter(i => i > -1) },
+  { label: "Outside bets", idx: BETS.map((b, i) => (b.inside ? -1 : i)).filter(i => i > -1) }
+];
 function betItem(d) {
   const bet = randomBet(d), B = BET[bet.type];
   return Q("inzetten", "", B.p, `${B.name}${B.fr ? ` (${B.fr})` : ""} op ${bet.label}: ${B.p} tegen 1`, {
     t: `${B.name} ${bet.label}`, visual: tableSVG(bet), noEq: true,
     steps: [
-      { kind: "choice", label: "Welke inzet ligt hier?", choices: BET_NAMES, a: BETS.indexOf(B) },
+      { kind: "choice", label: "Welke inzet ligt hier?", choices: BET_NAMES, a: BETS.indexOf(B), groups: BET_GROUPS },
       { kind: "num", label: "Wat is de uitbetaling?", unit: "tegen 1", a: B.p }
     ],
     answerText: `${B.name}, ${B.p} tegen 1`
