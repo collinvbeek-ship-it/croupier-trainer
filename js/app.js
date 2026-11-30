@@ -82,8 +82,8 @@ function vCat(id) {
   let tables = "";
   if (isTables(C)) {
     const T = TBL[d];
-    tables = `<h2>Kies tafels</h2><div class="card">
-      <div class="grid big" style="grid-template-columns:repeat(${Math.min(5, T.list.length)},1fr)">
+    tables = `<h2>Kies tafels</h2><p class="sub small" style="margin-top:-4px">Tik op de tafels die je wilt oefenen.</p><div class="card">
+      <div class="grid big" style="grid-template-columns:repeat(${T.list.length},1fr)">
       ${T.list.map(t => {
         const df = tableDiff(id, t, d);
         return `<button class="t ${sel.includes(t) ? "sel" : ""}" data-act="ttable" data-t="${t}" aria-label="Tafel van ${t}"><span class="n">${t}</span>${starsHtml(tableStars(id, t, d))}${df !== null && df >= 3.5 ? '<i class="dot"></i>' : ""}</button>`;
@@ -165,7 +165,7 @@ function vBuilder() {
       body = `<div class="part-b">${seg("pdiff", (C.dnames || DIFFS).map((l, i) => [i, l]), p.d, `data-cat="${C.id}"`)}<small class="muted">${C.levels[p.d]}</small>`;
       if (isTables(C)) {
         const T = TBL[p.d];
-        body += `<div class="grid mini mt8" style="grid-template-columns:repeat(${Math.min(5, T.list.length)},1fr)">${T.list.map(t =>
+        body += `<div class="grid mini mt8" style="grid-template-columns:repeat(${T.list.length},1fr)">${T.list.map(t =>
           `<button class="t ${p.tables.includes(t) ? "sel" : ""}" data-act="ptable" data-cat="${C.id}" data-t="${t}"><span class="n">${t}</span></button>`).join("")}</div>
           <div class="row mt8"><button class="btn small sec" data-act="pall" data-cat="${C.id}">Alles</button><button class="btn small ghost" data-act="pnone" data-cat="${C.id}">Wissen</button></div>`;
       }
@@ -220,7 +220,7 @@ function importFromHash() {
   history.replaceState(null, "", location.pathname);
   try {
     const o = JSON.parse(b64d(m[1]));
-    const parts = (o.p || []).filter(p => CAT[p.cat] && p.cat !== "mix" && [0, 1, 2].includes(p.d)).map(p => ({ cat: p.cat, d: p.d, ...(isTables(CAT[p.cat]) ? { tables: (p.tables || []).filter(t => TBL[p.d].list.includes(t)) } : {}) }));
+    const parts = (o.p || []).filter(p => CAT[p.cat] && p.cat !== "mix" && Number.isInteger(p.d) && p.d >= 0 && p.d < CAT[p.cat].levels.length).map(p => ({ cat: p.cat, d: p.d, ...(isTables(CAT[p.cat]) ? { tables: (p.tables || []).filter(t => TBL[p.d].list.includes(t)) } : {}) }));
     if (!parts.length) return;
     const name = String(o.n || "Gedeelde toets").slice(0, 40);
     if (confirm(`Toets "${name}" toevoegen aan je toetsen?`)) {
@@ -250,7 +250,7 @@ function vMe() {
   <h2>Per onderwerp</h2>
   ${catRows ? `<div class="card">${catRows}</div>` : '<div class="empty-card">Nog niks geoefend. Kies een onderwerp op het startscherm.</div>'}
   <h2>Uitbetalingstafels (${CAT.tafels.levels[dT].toLowerCase()})</h2>
-  <div class="card"><div class="grid big" style="grid-template-columns:repeat(${Math.min(5, T.list.length)},1fr)">
+  <div class="card"><div class="grid big" style="grid-template-columns:repeat(${T.list.length},1fr)">
     ${T.list.map(t => `<div class="t static"><span class="n">${t}</span>${starsHtml(tableStars("tafels", t, dT))}</div>`).join("")}</div>
     <p class="muted small mt10">1 ster: de helft van de sommen goed. 2 sterren: alle sommen goed. 3 sterren: alles goed en gemiddeld binnen 5 seconden. Telt steeds je laatste antwoord per som.</p></div>
   <h2>Race-records</h2>
@@ -311,9 +311,6 @@ function vSettings() {
   <header class="hdr"><div class="title">${backBtn("me")}<h1>Instellingen</h1></div></header>
   <label class="lbl" for="sname">Naam</label>
   <input class="input" id="sname" maxlength="20" value="${esc(D.name)}" autocomplete="off">
-  <h2>Standaardniveau</h2>
-  ${seg("set", DIFFS.map((l, i) => [i, l]), D.diff, 'data-key="diff"')}
-  <p class="sub small">Zet alle onderwerpen op dit niveau. Per onderwerp kun je het daarna nog aanpassen.</p>
   <h2>Geluid</h2>
   ${seg("set", [["true", "Aan"], ["false", "Uit"]], st.sound, 'data-key="sound"')}
   <h2>Trillen bij een fout</h2>
@@ -335,20 +332,12 @@ function vSettings() {
 
 /* ================= welkom ================= */
 function vOnboard() {
-  if (!state.obStep) return `
+  return `
     <div class="onb-hero"><img src="icon-192.png" alt="" class="logo"><h1>Croupier Trainer</h1>
     <p class="sub">Oefen de stof van de croupieropleiding, per onderwerp of alles door elkaar.</p></div>
     <label class="lbl" for="obname">Hoe heet je?</label>
     <input class="input" id="obname" maxlength="20" value="${esc(state.obName)}" placeholder="Je naam" autocomplete="off">
-    <div class="foot"><button class="btn" data-act="ob" data-step="1">Volgende</button></div>`;
-  return `
-    <div class="onb-hero"><h1>Waar begin je?</h1><p class="sub">Dit bepaalt tot hoever de tafels gaan. Je kunt het per onderwerp altijd aanpassen.</p></div>
-    <div class="lvls">
-      <button class="lvl" data-act="obdone" data-v="0"><b>Makkelijk</b><span>Tafels tot en met ×10</span><small>Om de tafels eerst in je hoofd te krijgen</small></button>
-      <button class="lvl" data-act="obdone" data-v="1"><b>Gemiddeld</b><span>Tafels tot en met ×20</span><small>Wat je voor de opleiding moet kennen</small></button>
-      <button class="lvl" data-act="obdone" data-v="2"><b>Moeilijk</b><span>Tafels tot en met ×30</span><small>Extra uitdaging als ×20 vlot gaat</small></button>
-    </div>
-    <div class="foot"><button class="btn ghost" data-act="ob" data-step="0">Terug</button></div>`;
+    <div class="foot"><button class="btn" data-act="obdone">Start</button></div>`;
 }
 
 /* ================= resultaat ================= */
@@ -387,7 +376,7 @@ const AFTER = {
 /* ================= acties ================= */
 const ACT = {
   go: el => go(el.dataset.to),
-  cat: el => go("cat", el.dataset.id),
+  cat: el => { const id = el.dataset.id; if (isTables(CAT[id])) { D.sel[id] = []; save(); } go("cat", id); },
   cdiff: el => { D.catDiff[el.dataset.id] = +el.dataset.v; save(); render(); },
   mode: el => { D.mode = el.dataset.v; save(); render(); },
   count: el => { D.count = +el.dataset.v; save(); render(); },
@@ -459,14 +448,11 @@ const ACT = {
   import: () => $("importFile").click(),
   reset: () => { if (confirm("Al je voortgang en toetsen wissen? Dit kan niet ongedaan worden.")) resetProfile(); },
 
-  ob: el => {
+  obdone: () => {
     const i = $("obname"); if (i) state.obName = i.value;
-    if (+el.dataset.step === 1 && !state.obName.trim()) { toast("Vul eerst je naam in", "info"); return; }
-    state.obStep = +el.dataset.step; render();
-  },
-  obdone: el => {
+    if (!state.obName.trim()) { toast("Vul eerst je naam in", "info"); return; }
     D.name = state.obName.trim().slice(0, 20);
-    D.diff = +el.dataset.v; D.catDiff = {};
+    D.catDiff = {};
     D.onboarded = true; save();
     sfx.unlock();
     state.screen = "home";

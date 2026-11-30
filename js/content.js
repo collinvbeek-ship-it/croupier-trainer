@@ -14,8 +14,9 @@ export function fmt(n) {
 
 export const DIFFS = ["Makkelijk", "Gemiddeld", "Moeilijk"];
 // De uitbetalingstafels van roulette. Per niveau gaat de vermenigvuldiger verder.
-export const TABLES = [5, 8, 11, 17, 35];
-export const TBL = [{ list: TABLES, mult: 10 }, { list: TABLES, mult: 20 }, { list: TABLES, mult: 30 }];
+export const TABLES = [5, 6, 8, 11, 17, 35];
+// Niveau 0 = t/m ×10, niveau 1 = t/m ×20. Index 2 vangt oude opgeslagen toetsen op.
+export const TBL = [{ list: TABLES, mult: 10 }, { list: TABLES, mult: 20 }, { list: TABLES, mult: 20 }];
 
 function Q(cat, q, a, hint, extra = {}) {
   const t = extra.t || q;
@@ -28,6 +29,7 @@ function tafelHint(t, m) {
     case 35: return `${m} × 30 + ${m} × 5 = ${m * 30} + ${m * 5}`;
     case 17: return `${m} × 20 − ${m} × 3 = ${m * 20} − ${m * 3}`;
     case 11: return `${m} × 10 + ${m} = ${m * 10} + ${m}`;
+    case 6: return `${m} × 5 + ${m} = ${m * 5} + ${m}`;
     case 8: return `drie keer verdubbelen: ${m * 2}, ${m * 4}, ${m * 8}`;
     case 5: return `${m} × 10 : 2 = ${m * 10} : 2`;
   }
@@ -76,9 +78,10 @@ function betItem(d) {
 // Nieuwe onderwerpen komen in deze lijst, vóór "Alles door elkaar".
 export const CATS = [
   {
-    id: "tafels", name: "Uitbetalingstafels", sym: "×", color: "#1b7a4b", tables: true,
-    desc: "De tafels van 5, 8, 11, 17 en 35. Kies zelf welke tafels je wilt oefenen.",
-    levels: ["Tot en met ×10", "Tot en met ×20", "Tot en met ×30"],
+    id: "tafels", name: "Uitbetalingstafels", sym: "×", color: "#1b7a4b", tables: true, defD: 1,
+    desc: "De tafels van 5, 6, 8, 11, 17 en 35. Zet hieronder de tafels aan die je wilt oefenen.",
+    dnames: ["×10", "×20"],
+    levels: ["Tot en met ×10", "Tot en met ×20"],
     items: tableItems(tafelItem), gen: tableGen(tafelItem)
   },
   {

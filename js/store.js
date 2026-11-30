@@ -7,7 +7,7 @@ const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).s
 export function defaults() {
   return {
     name: "", onboarded: false,
-    diff: 1, catDiff: {}, sel: { tafels: [5, 8, 11, 17, 35] }, mode: "oefen", count: 25,
+    diff: 1, catDiff: {}, sel: { tafels: [] }, mode: "oefen", count: 25,
     facts: {}, days: {}, records: {}, best: {}, bestCombo: 0,
     stats: { correct: 0, total: 0, cats: {} },
     tests: [], mistakes: {},

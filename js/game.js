@@ -2,7 +2,10 @@
 import { D, save, dayKey } from "./store.js";
 import { TBL, CAT } from "./content.js";
 
-export const catDiff = id => D.catDiff[id] ?? (CAT[id] && CAT[id].defD) ?? D.diff;
+export const catDiff = id => {
+  const C = CAT[id], d = D.catDiff[id] ?? (C && C.defD) ?? D.diff;
+  return C ? Math.min(d, C.levels.length - 1) : d;
+};
 
 /* ---------- weging per vraag ---------- */
 export function factWeight(fk) { const f = D.facts[fk]; return f ? f.w : 1.5; }
