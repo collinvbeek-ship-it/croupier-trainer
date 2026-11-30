@@ -2,24 +2,29 @@
 import { D } from "./store.js";
 
 let ctx = null;
+// Geluid mag nooit de app laten vastlopen: alle fouten hier worden genegeerd.
 function audio() {
-  if (!ctx) {
-    const C = window.AudioContext || window.webkitAudioContext;
-    if (!C) return null;
-    ctx = new C();
-  }
-  if (ctx.state === "suspended") ctx.resume();
-  return ctx;
+  try {
+    if (!ctx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      ctx = new C();
+    }
+    if (ctx.state === "suspended") { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    return ctx;
+  } catch (e) { return null; }
 }
 function tone(freq, start, dur, type = "sine", vol = 0.14) {
-  const c = audio(); if (!c) return;
-  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(c.destination);
-  o.start(t); o.stop(t + dur + 0.03);
+  try {
+    const c = audio(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  } catch (e) {}
 }
 const on = () => D.settings.sound;
 

@@ -198,8 +198,8 @@ function press(k) {
   if (!S || S.done) return;
   if (S.locked) {
     if (!S.pending) return;
-    if (!S.lastOk) { if (performance.now() - S.lockedAt > 500) next(); return; }
-    next();
+    if (!S.lastOk) { if (performance.now() - S.lockedAt > 500) safeNext(); return; }
+    safeNext();
     if (k === "ok" || k === "del") return;
   }
   if (S.busy) return;
@@ -256,6 +256,17 @@ function stepDone(ok, given) {
 
 // Elk onderdeel van een vraag telt apart: inzet fout maar uitbetaling goed is 1 van de 2.
 function finalize(timedOut) {
+  try { finalizeInner(timedOut); }
+  catch (e) {
+    report(e);
+    S.locked = true; S.lastOk = true;
+    if (!S.pending) S.pending = setTimeout(safeNext, 600);
+  }
+}
+const report = e => { try { console.error(e); window.__showErr && window.__showErr((e && (e.stack || e.message)) || e); } catch (x) {} };
+function safeNext() { try { next(); } catch (e) { report(e); try { finish(false); } catch (x) { report(x); } } }
+
+function finalizeInner(timedOut) {
   clearTimeout(S.stepTimer); S.busy = false;
   S.locked = true; S.lockedAt = performance.now();
   const q = S.cur, parts = S.st.length, goodParts = S.sOk.filter(Boolean).length;
@@ -290,7 +301,7 @@ function finalize(timedOut) {
   }
   showCombo(); updateTop();
   const delay = ok ? (S.mode === "race" ? 250 : 600) : (S.mode === "race" ? 1200 : 3200);
-  S.pending = setTimeout(next, delay);
+  S.pending = setTimeout(safeNext, delay);
 }
 
 function stop() {
@@ -313,14 +324,14 @@ function finish(aborted) {
   let res;
   try { res = buildResult(aborted); }
   catch (e) {
-    console.error(e);
+    report(e);
     const r = S.results, n = r.reduce((s, x) => s + (x.parts || 1), 0), good = r.reduce((s, x) => s + (x.good ?? (x.ok ? 1 : 0)), 0);
     res = { cfg: S.cfg, title: "Klaar", mode: S.mode, n, good, pct: n ? Math.round((good / n) * 100) : 0,
       avg: r.length ? r.reduce((s, x) => s + x.secs, 0) / r.length : 0, aborted, hl: [], weak: [], retryItems: r.filter(x => !x.ok).map(x => x.q), items: perQuestion(r) };
   }
-  try { save(); } catch (e) {}
+  try { save(); } catch (e) { report(e); }
   $("quiz").classList.add("hidden");
-  onDone(res);
+  try { onDone(res); } catch (e) { report(e); }
 }
 const perQuestion = r => r.map(x => ({ t: x.q.t, ok: x.ok, good: x.good ?? (x.ok ? 1 : 0), parts: x.parts || 1, given: x.given, a: x.q.answerText || x.q.a, secs: x.secs }));
 

@@ -41,6 +41,24 @@
 
 <nav id="tabbar" class="tabbar hidden" aria-label="Hoofdmenu"></nav>
 <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+<script>
+// Toont fouten op het scherm, zodat er een screenshot van gemaakt kan worden.
+(function () {
+  function show(msg) {
+    var el = document.getElementById("errbox");
+    if (!el) {
+      el = document.createElement("div"); el.id = "errbox";
+      el.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;background:#fff3f3;color:#8a1c1c;border:2px solid #d1343a;border-radius:14px;padding:12px 14px;font:13px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)";
+      el.onclick = function () { el.remove(); };
+      document.body.appendChild(el);
+    }
+    el.innerHTML = "<b>Er ging iets mis.</b> Maak een screenshot hiervan.<br><code style='word-break:break-all'>" + String(msg).replace(/</g, "&lt;") + "</code><br><small>Tik om te sluiten</small>";
+  }
+  window.addEventListener("error", function (e) { show((e.message || "fout") + " @ " + (e.filename || "").split("/").pop() + ":" + (e.lineno || "?") + ":" + (e.colno || "?")); });
+  window.addEventListener("unhandledrejection", function (e) { var r = e.reason; show("Promise: " + (r && (r.stack || r.message) || r)); });
+  window.__showErr = show;
+})();
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
