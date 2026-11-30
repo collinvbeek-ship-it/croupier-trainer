@@ -63,17 +63,13 @@ function kleurItem(n) {
 
 /* ---------- inzetten ---------- */
 const BET_NAMES = BETS.map(b => b.name);
-const BET_GROUPS = [
-  { label: "Inside bets", idx: BETS.map((b, i) => (b.inside ? i : -1)).filter(i => i > -1) },
-  { label: "Outside bets", idx: BETS.map((b, i) => (b.inside ? -1 : i)).filter(i => i > -1) }
-];
 function betItem(d) {
   const bet = randomBet(d), B = BET[bet.type];
   return Q("inzetten", "", B.p, `${B.name}${B.fr ? ` (${B.fr})` : ""} op ${bet.label}: ${B.p} tegen 1`, {
     t: `${B.name} ${bet.label}`, visual: tableSVG(bet), noEq: true,
     steps: [
-      { kind: "choice", label: "Welke inzet ligt hier?", choices: BET_NAMES, a: BETS.indexOf(B), groups: BET_GROUPS },
-      { kind: "num", label: "Wat is de uitbetaling?", unit: "tegen 1", a: B.p }
+      { kind: "choice", name: "inzet", label: "Welke inzet ligt hier?", choices: BET_NAMES, a: BETS.indexOf(B) },
+      { kind: "num", name: "uitbetaling", label: "Wat is de uitbetaling?", unit: "tegen 1", a: B.p }
     ],
     answerText: `${B.name}, ${B.p} tegen 1`
   });

@@ -180,7 +180,7 @@ function renderStep() {
 }
 
 function updateTop() {
-  const done = S.results.length, good = S.results.filter(r => r.ok).length;
+  const done = S.results.reduce((s, r) => s + r.parts, 0), good = S.results.reduce((s, r) => s + r.good, 0);
   if (S.mode === "toets") {
     $("qcount").textContent = `${Math.min(done + 1, S.total)} / ${S.total}`;
     $("bar").style.width = (done / S.total) * 100 + "%";
@@ -230,7 +230,7 @@ function choose(i) {
 
 function submit(timedOut) {
   if (!S || S.locked || S.done) return;
-  if (timedOut) return finalize(false, true);
+  if (timedOut) return finalize(true);
   const st = S.st[S.si];
   const s = S.input.replace("−", "-").replace(",", ".");
   if (!/\d/.test(s)) return;
@@ -251,13 +251,15 @@ function stepDone(ok, given) {
     S.stepTimer = setTimeout(() => { S.busy = false; S.si++; renderStep(); }, ok ? 700 : 1800);
     return;
   }
-  finalize(S.sOk.every(Boolean), false);
+  finalize(false);
 }
 
-function finalize(ok, timedOut) {
+// Elk onderdeel van een vraag telt apart: inzet fout maar uitbetaling goed is 1 van de 2.
+function finalize(timedOut) {
   clearTimeout(S.stepTimer); S.busy = false;
   S.locked = true; S.lockedAt = performance.now();
-  const q = S.cur;
+  const q = S.cur, parts = S.st.length, goodParts = S.sOk.filter(Boolean).length;
+  const ok = !timedOut && goodParts === parts;
   const secs = Math.min(60, (performance.now() - S.t0) / 1000);
 
   if (ok) {
@@ -265,8 +267,8 @@ function finalize(ok, timedOut) {
     if (S.combo > D.bestCombo) D.bestCombo = S.combo;
   } else S.combo = 0;
 
-  recordAnswer(q, ok, secs);
-  S.results.push({ q, given: timedOut ? null : S.sGiven.join(" · "), ok, secs });
+  recordAnswer(q, ok, secs, parts, goodParts);
+  S.results.push({ q, given: timedOut ? null : S.sGiven.join(" · "), ok, parts, good: goodParts, secs });
   S.lastOk = ok;
 
   const fb = $("fb");
@@ -275,8 +277,14 @@ function finalize(ok, timedOut) {
     fb.textContent = S.combo >= 5 && S.combo % 5 === 0 ? `${S.combo} op rij goed` : rnd(PRAISE);
     sfx.good();
   } else {
-    fb.className = "fb bad";
-    fb.innerHTML = `${timedOut ? "Tijd is op." : "Niet goed."} Het is ${q.answerText || fmt(q.a)}${q.hint ? `<small>${q.hint}</small>` : ""}<small class="tap">Tik om verder te gaan</small>`;
+    let head = timedOut ? "Tijd is op." : "Niet goed.";
+    if (goodParts > 0 && parts > 1) {
+      const names = want => S.st.filter((st, i) => !!S.sOk[i] === want).map(st => st.name).join(" en ");
+      const goodN = names(true);
+      head = `${goodN.charAt(0).toUpperCase() + goodN.slice(1)} goed, ${names(false)} niet.`;
+    }
+    fb.className = "fb " + (goodParts > 0 && parts > 1 ? "half" : "bad");
+    fb.innerHTML = `${head} Het is ${q.answerText || fmt(q.a)}${q.hint ? `<small>${q.hint}</small>` : ""}<small class="tap">Tik om verder te gaan</small>`;
     sfx.bad();
     if (S.mode === "oefen") S.retry.push({ q, due: S.results.length + 3 });
   }
@@ -301,8 +309,8 @@ function finish(aborted) {
   if (!S || S.done) return;
   S.done = true;
   clearInterval(S.timer); clearTimeout(S.pending);
-  const cfg = S.cfg, r = S.results, n = r.length, good = r.filter(x => x.ok).length;
-  const avg = n ? r.reduce((s, x) => s + x.secs, 0) / n : 0;
+  const cfg = S.cfg, r = S.results, n = r.reduce((s, x) => s + x.parts, 0), good = r.reduce((s, x) => s + x.good, 0);
+  const avg = r.length ? r.reduce((s, x) => s + x.secs, 0) / r.length : 0;
   const pct = n ? Math.round((good / n) * 100) : 0;
   const complete = !aborted && n >= S.total;
   const hl = [];

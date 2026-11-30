@@ -342,7 +342,7 @@ function vOnboard() {
 
 /* ================= resultaat ================= */
 function vResult(res) {
-  const sub = res.mode === "race" ? "goed in 60 seconden" : res.n ? `${res.good} van de ${res.n} goed` : "";
+  const sub = res.mode === "race" ? "goed in 60 seconden" : res.n ? `${res.good} van de ${res.n} antwoorden goed` : "";
   const fmtS = s => s.toFixed(1).replace(".", ",") + " s";
   return `
   <div class="res-head">

@@ -50,15 +50,16 @@ export function totalStars() {
 }
 
 /* ---------- antwoord verwerken ---------- */
-export function recordAnswer(q, ok, secs) {
+// parts: aantal onderdelen van de vraag, good: hoeveel daarvan goed waren.
+export function recordAnswer(q, ok, secs, parts = 1, good = ok ? 1 : 0) {
   if (q.fk) updateFact(q.fk, ok, secs);
 
   const k = dayKey();
   const day = D.days[k] || (D.days[k] = { n: 0, ok: 0 });
-  day.n++; if (ok) day.ok++;
-  D.stats.total++; if (ok) D.stats.correct++;
+  day.n += parts; day.ok += good;
+  D.stats.total += parts; D.stats.correct += good;
   const cs = D.stats.cats[q.cat] || (D.stats.cats[q.cat] = { n: 0, ok: 0 });
-  cs.n++; if (ok) cs.ok++;
+  cs.n += parts; cs.ok += good;
 
   // Foutenbak: fout erin, twee keer goed eruit.
   if (!ok) {

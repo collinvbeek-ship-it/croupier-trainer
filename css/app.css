@@ -405,3 +405,4 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pad.choice.colors .col-groen.right,.pad.choice.colors .col-groen.wrong{background:#1f6b45}
 .qbox:has(.qvis:not(:empty)){justify-content:flex-start;min-height:0;padding-top:0}
 .catc.wide{min-height:82px}
+.fb.half{background:var(--warn-soft);color:var(--warn);cursor:pointer}
