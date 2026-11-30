@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d5a3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Croupier">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>[hidden]{display:none!important}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Croupier Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column; home = topic menu, practice = one question at a time */
+:root {
+  --bg: #eef2ef; --surface: #ffffff; --ink: #15211b; --muted: #56675e; --line: #d3dcd6;
+  --felt: #1d5a3f; --felt-line: #2f7a56; --felt-ink: #e8f2ec;
+  --accent: #a8761c; --accent-soft: #f3e7cf;
+  --ok: #23774a; --ok-soft: #dcefe3; --bad: #b3261e; --bad-soft: #f8dfdc;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1411; --surface: #16201b; --ink: #e5ece8; --muted: #95a69c; --line: #28362f;
+  --felt: #17482f; --felt-line: #2a6a4a; --felt-ink: #e0ede5;
+  --accent: #d8a849; --accent-soft: #3a2f18;
+  --ok: #62c48d; --ok-soft: #173325; --bad: #ff8a7d; --bad-soft: #3a1c19;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0d1411; --surface: #16201b; --ink: #e5ece8; --muted: #95a69c; --line: #28362f;
+  --felt: #17482f; --felt-line: #2a6a4a; --felt-ink: #e0ede5;
+  --accent: #d8a849; --accent-soft: #3a2f18;
+  --ok: #62c48d; --ok-soft: #173325; --bad: #ff8a7d; --bad-soft: #3a1c19;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 640px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-stretch: 112%; text-wrap: balance; margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.top { display: grid; gap: 6px; padding-block: 8px 20px; }
+.eyebrow, .section-label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.top h1 { font-size: clamp(30px, 8vw, 40px); font-weight: 800; letter-spacing: -.01em; }
+.top p { margin: 0; color: var(--muted); max-width: 52ch; }
+.mix { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: var(--felt); color: var(--felt-ink); border: 0; border-radius: 14px; padding: 18px 20px; text-align: left; }
+.mix strong { font-family: var(--display); font-stretch: 112%; font-size: 20px; display: block; }
+.mix small { opacity: .85; font-size: 14px; }
+.mix .go { font-family: var(--mono); font-size: 13px; border: 1px solid currentColor; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.section-label { margin: 28px 0 10px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.mod { display: grid; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.mod:hover { border-color: var(--felt-line); }
+.mod h3 { font-size: 17px; font-weight: 700; }
+.mod p { margin: 0; color: var(--muted); font-size: 14px; }
+.mod .score { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+.bar { flex: 1; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ok); }
+.empty { border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; color: var(--muted); font-size: 14px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 16px; font-weight: 600; }
+.btn.primary { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+.btn.warn { border-color: var(--bad); color: var(--bad); }
+
+.bar-top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.back { border: 0; background: none; padding: 6px 0; font-weight: 600; color: var(--muted); }
+.bar-top h2 { font-size: 16px; font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sess { font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.filters span { font-size: 13px; color: var(--muted); margin-right: 2px; }
+.pill { font-family: var(--mono); font-size: 14px; padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); }
+.pill[aria-pressed="true"] { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+.qcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; }
+.tag { justify-self: start; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.prompt { font-size: 19px; font-weight: 500; line-height: 1.45; }
+.prompt .big { font-family: var(--mono); font-size: 36px; font-weight: 600; font-variant-numeric: tabular-nums; }
+form.answer { display: flex; gap: 10px; }
+form.answer input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 22px; padding: 10px 14px; border-radius: 10px;
+  border: 2px solid var(--line); background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+form.answer input:focus { border-color: var(--felt-line); outline: none; }
+.feedback { border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; font-size: 15px; }
+.feedback.ok { background: var(--ok-soft); } .feedback.bad { background: var(--bad-soft); }
+.feedback .verdict { font-weight: 700; font-size: 17px; margin: 0; }
+.feedback.ok .verdict { color: var(--ok); } .feedback.bad .verdict { color: var(--bad); }
+.feedback p { margin: 0; font-variant-numeric: tabular-nums; }
+.time { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.next-row { display: flex; justify-content: flex-end; margin-top: 14px; }
+@media (prefers-reduced-motion: no-preference) { .qcard { animation: in .18s ease-out; } @keyframes in { from { transform: translateY(4px); opacity: .6; } } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <section id="home">
+    <div class="top">
+      <span class="eyebrow">Croupieropleiding</span>
+      <h1>Croupier Trainer</h1>
+      <p>Oefen per onderwerp of alles door elkaar. Je scores worden bewaard in deze browser.</p>
+    </div>
+    <button class="mix" id="btn-mix" type="button">
+      <span><strong>Alles door elkaar</strong><small>Vragen uit alle onderwerpen, willekeurig gemixt</small></span>
+      <span class="go">Start</span>
+    </button>
+    <div class="section-label">Onderwerpen</div>
+    <div class="grid" id="mods"></div>
+    <div class="row-actions">
+      <button class="btn warn" id="btn-reset" type="button">Scores wissen</button>
+    </div>
+  </section>
+
+  <section id="practice" hidden>
+    <div class="bar-top">
+      <button class="back" id="btn-back" type="button">&larr; Terug</button>
+      <h2 id="p-title"></h2>
+      <span class="sess" id="p-sess"></span>
+    </div>
+    <div class="filters" id="filters" hidden></div>
+    <div class="qcard">
+      <span class="tag" id="q-tag" hidden></span>
+      <div class="prompt" id="q-prompt"></div>
+      <form class="answer" id="q-form" autocomplete="off">
+        <input id="q-input" inputmode="numeric" enterkeyhint="done" aria-label="Je antwoord" placeholder="Antwoord">
+        <button class="btn primary" type="submit">Check</button>
+      </form>
+      <div class="feedback" id="q-feedback" hidden></div>
+    </div>
+    <div class="next-row"><button class="btn primary" id="btn-next" type="button" hidden>Volgende &rarr;</button></div>
+  </section>
+</div>
+
+<script>
+(function () {
+const $ = s => document.querySelector(s);
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let stats = store.get('ct-stats', {});
+
+/* ---------- Onderwerp: tafels ---------- */
+const TABLES = [5, 8, 11, 17, 35];
+let activeTables = store.get('ct-tables', TABLES).filter(t => TABLES.includes(t));
+if (!activeTables.length) activeTables = TABLES.slice();
+const TIPS = {
+  35: n => `${n} × 35 = ${n} × 30 + ${n} × 5 = ${n * 30} + ${n * 5}`,
+  17: n => `${n} × 17 = ${n} × 20 − ${n} × 3 = ${n * 20} − ${n * 3}`,
+  11: n => `${n} × 11 = ${n} × 10 + ${n} = ${n * 10} + ${n}`,
+  8:  n => `${n} × 8 = drie keer verdubbelen: ${n * 2}, ${n * 4}, ${n * 8}`,
+  5:  n => `${n} × 5 = ${n} × 10 / 2 = ${n * 10} / 2`
+};
+let lastQ = '';
+function genTafels(useFilter) {
+  const pool = useFilter ? activeTables : TABLES;
+  let f, n, key, guard = 0;
+  do { f = pick(pool); n = rand(1, 20); key = f + 'x' + n; } while (key === lastQ && guard++ < 10);
+  lastQ = key;
+  if (Math.random() < .2) {
+    return { module: 'tafels', answer: n, prompt: `<span class="big">${n * f} : ${f}</span><br>Hoeveel stukken lagen erop?`, explain: `${n * f} / ${f} = ${n}` };
+  }
+  return { module: 'tafels', answer: n * f, prompt: `<span class="big">${n} × ${f}</span>`, explain: `${TIPS[f](n)} = ${n * f}` };
+}
+
+/* Nieuwe onderwerpen komen in deze lijst. */
+const MODULES = [
+  { id: 'tafels', name: 'Tafels 5, 8, 11, 17 en 35', desc: 'Tot en met ×20, ook terugrekenen.', gen: genTafels, filter: true }
+];
+const modName = id => id === 'mix' ? 'Alles door elkaar' : MODULES.find(m => m.id === id).name;
+
+/* ---------- Menu ---------- */
+function renderHome() {
+  $('#mods').innerHTML = MODULES.map(m => {
+    const s = stats[m.id]; let sc;
+    if (s && s.t) { const pct = Math.round(100 * s.c / s.t); sc = `<span>${pct}%</span><span class="bar"><i style="width:${pct}%"></i></span><span>${s.t} vr.</span>`; }
+    else sc = '<span>Nog niet geoefend</span>';
+    return `<button class="mod" type="button" data-id="${m.id}"><h3>${m.name}</h3><p>${m.desc}</p><span class="score">${sc}</span></button>`;
+  }).join('') + '<div class="empty">Nieuwe onderwerpen verschijnen hier zodra ze worden toegevoegd.</div>';
+}
+$('#mods').addEventListener('click', e => { const b = e.target.closest('.mod'); if (b) start(b.dataset.id); });
+$('#btn-mix').addEventListener('click', () => start('mix'));
+let resetArmed = null;
+$('#btn-reset').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (resetArmed) { clearTimeout(resetArmed); resetArmed = null; stats = {}; store.set('ct-stats', stats); b.textContent = 'Scores gewist'; renderHome(); setTimeout(() => b.textContent = 'Scores wissen', 1500); return; }
+  b.textContent = 'Zeker? Klik nogmaals'; resetArmed = setTimeout(() => { resetArmed = null; b.textContent = 'Scores wissen'; }, 3000);
+});
+function show(id) { ['home', 'practice'].forEach(s => $('#' + s).hidden = s !== id); window.scrollTo(0, 0); }
+
+/* ---------- Oefenen ---------- */
+let mode = null, cur = null, answered = false, t0 = 0, sess = { c: 0, t: 0, streak: 0 };
+function renderFilters() {
+  const box = $('#filters'), m = MODULES.find(x => x.id === mode);
+  box.hidden = !(m && m.filter);
+  if (box.hidden) return;
+  box.innerHTML = '<span>Tafels:</span>' + TABLES.map(t => `<button class="pill" type="button" data-t="${t}" aria-pressed="${activeTables.includes(t)}">${t}</button>`).join('');
+}
+$('#filters').addEventListener('click', e => {
+  const b = e.target.closest('.pill'); if (!b) return;
+  const t = +b.dataset.t;
+  if (activeTables.includes(t)) { if (activeTables.length === 1) return; activeTables = activeTables.filter(x => x !== t); }
+  else activeTables = TABLES.filter(x => x === t || activeTables.includes(x));
+  store.set('ct-tables', activeTables); renderFilters(); nextQ();
+});
+function start(id) { mode = id; sess = { c: 0, t: 0, streak: 0 }; $('#p-title').textContent = modName(id); renderFilters(); show('practice'); nextQ(); }
+function updSess() { $('#p-sess').textContent = sess.t ? `${sess.c}/${sess.t}${sess.streak > 1 ? ` · reeks ${sess.streak}` : ''}` : ''; }
+function nextQ() {
+  const m = mode === 'mix' ? pick(MODULES) : MODULES.find(x => x.id === mode);
+  cur = m.gen(mode !== 'mix'); answered = false; t0 = performance.now();
+  $('#q-feedback').hidden = true; $('#btn-next').hidden = true;
+  $('#q-tag').hidden = mode !== 'mix'; $('#q-tag').textContent = m.name;
+  $('#q-prompt').innerHTML = cur.prompt;
+  const inp = $('#q-input'); inp.value = ''; inp.disabled = false; inp.focus({ preventScroll: true });
+  updSess();
+}
+$('#q-form').addEventListener('submit', e => {
+  e.preventDefault(); if (answered) return nextQ();
+  const raw = $('#q-input').value.trim().replace(/\s/g, '').replace(',', '.');
+  if (raw === '' || isNaN(+raw)) { $('#q-input').focus(); return; }
+  const ok = Math.abs(+raw - cur.answer) < 1e-9, ms = performance.now() - t0;
+  const s = stats[cur.module] || { c: 0, t: 0 }; s.t++; if (ok) s.c++; stats[cur.module] = s; store.set('ct-stats', stats);
+  sess.t++; if (ok) { sess.c++; sess.streak++; } else sess.streak = 0;
+  answered = true; updSess(); $('#q-input').disabled = true;
+  const fb = $('#q-feedback'); fb.hidden = false; fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
+  fb.innerHTML = `<p class="verdict">${ok ? 'Goed' : `Niet goed. Het is <b>${cur.answer}</b>.`}</p><p>${cur.explain}</p><span class="time">${(ms / 1000).toFixed(1).replace('.', ',')} s</span>`;
+  const nx = $('#btn-next'); nx.hidden = false; nx.focus({ preventScroll: true });
+});
+$('#btn-next').addEventListener('click', nextQ);
+$('#btn-back').addEventListener('click', () => { renderHome(); show('home'); });
+
+renderHome();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
