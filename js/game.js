@@ -1,8 +1,8 @@
 // Regels: weging van vragen, sterren per tafel en het verwerken van antwoorden.
 import { D, save, dayKey } from "./store.js";
-import { TBL } from "./content.js";
+import { TBL, CAT } from "./content.js";
 
-export const catDiff = id => D.catDiff[id] ?? D.diff;
+export const catDiff = id => D.catDiff[id] ?? (CAT[id] && CAT[id].defD) ?? D.diff;
 
 /* ---------- weging per vraag ---------- */
 export function factWeight(fk) { const f = D.facts[fk]; return f ? f.w : 1.5; }
@@ -48,11 +48,10 @@ export function totalStars() {
 
 /* ---------- antwoord verwerken ---------- */
 export function recordAnswer(q, ok, secs) {
-  const ev = [];
   if (q.fk) updateFact(q.fk, ok, secs);
 
   const k = dayKey();
-  const day = D.days[k] || (D.days[k] = { n: 0, ok: 0, met: false });
+  const day = D.days[k] || (D.days[k] = { n: 0, ok: 0 });
   day.n++; if (ok) day.ok++;
   D.stats.total++; if (ok) D.stats.correct++;
   const cs = D.stats.cats[q.cat] || (D.stats.cats[q.cat] = { n: 0, ok: 0 });
@@ -61,12 +60,10 @@ export function recordAnswer(q, ok, secs) {
   // Foutenbak: fout erin, twee keer goed eruit.
   if (!ok) {
     delete D.mistakes[q.key];
-    D.mistakes[q.key] = { q: q.q, t: q.t, a: q.a, cat: q.cat, hint: q.hint, fk: q.fk, key: q.key, n: 0 };
+    D.mistakes[q.key] = { ...q, n: 0 };
     const keys = Object.keys(D.mistakes);
     if (keys.length > 60) delete D.mistakes[keys[0]];
   } else if (D.mistakes[q.key] && ++D.mistakes[q.key].n >= 2) delete D.mistakes[q.key];
 
-  if (!day.met && day.n >= D.settings.goal) { day.met = true; ev.push({ type: "goal" }); }
   save();
-  return ev;
 }

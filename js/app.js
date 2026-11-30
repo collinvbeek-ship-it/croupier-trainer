@@ -1,5 +1,5 @@
 // Croupier Trainer: schermen, navigatie en acties.
-import { D, save, dayKey, today, streaks, resetProfile, exportData, importData } from "./store.js";
+import { D, save, dayKey, resetProfile, exportData, importData } from "./store.js";
 import { CATS, CAT, DIFFS, TBL, PRESETS } from "./content.js";
 import { tableStars, tableDiff, catStars, catDiff, totalStars } from "./game.js";
 import { initQuiz, startQuiz } from "./quiz.js";
@@ -40,17 +40,7 @@ function render() {
 }
 
 /* ================= start ================= */
-function dailyCard() {
-  const d = today(), s = streaks(), g = D.settings.goal;
-  const txt = d.n >= g ? "Dagdoel gehaald."
-    : s.current && !s.todayMet ? `Nog ${g - d.n} vragen om je reeks van ${s.current} ${s.current === 1 ? "dag" : "dagen"} te houden.`
-    : `Nog ${g - d.n} vragen voor je dagdoel.`;
-  return `<div class="card daily">
-    <div class="daily-top"><span class="streak ${s.current ? "" : "off"}">${ICON.flame}<b>${s.current} ${s.current === 1 ? "dag" : "dagen"} op rij</b></span>
-    <span class="muted small">${d.n} / ${g} vandaag</span></div>
-    <div class="bar ${d.n >= g ? "done" : ""}"><div style="width:${Math.min(100, (d.n / g) * 100)}%"></div></div>
-    <div class="muted small mt8">${txt}</div></div>`;
-}
+const dn = (C, d) => (C.dnames || DIFFS)[d];
 
 function catSub(C) {
   const d = catDiff(C.id);
@@ -67,7 +57,6 @@ function vHome() {
   const lastNarrow = narrow.length % 2 ? narrow[narrow.length - 1] : null;
   return `
   <header class="hdr"><div class="hello"><b>Hoi ${esc(D.name) || "daar"}</b><span>Croupieropleiding</span></div></header>
-  ${dailyCard()}
   ${mist ? `<button class="feature" data-act="mistakes"><span class="f-ic red">${ICON.box}</span><span class="f-txt"><b>Foutenbak</b><small>${mist} ${mist === 1 ? "vraag" : "vragen"} om te herhalen. Twee keer goed en ze zijn weg.</small></span><span class="f-go">Oefen</span></button>` : ""}
   <h2>Onderwerpen</h2>
   <div class="cats">${CATS.map(C => `
@@ -110,7 +99,7 @@ function vCat(id) {
   <header class="hdr"><div class="title">${backBtn("home")}<h1>${C.name}</h1></div></header>
   <div class="cat-hero" style="--c:${C.color}"><span class="cat-ic big ${C.sym.length > 2 ? "long" : ""}">${C.sym}</span><p>${C.desc}</p></div>
   <h2>Niveau</h2>
-  ${seg("cdiff", DIFFS.map((l, i) => [i, l]), d, `data-id="${id}"`)}
+  ${seg("cdiff", (C.dnames || DIFFS).map((l, i) => [i, l]), d, `data-id="${id}"`)}
   <p class="sub small">${C.levels[d]}</p>
   <h2>Hoe wil je oefenen?</h2>
   ${seg("mode", [["toets", "Toets"], ["oefen", "Oefenen"], ["race", "Race"]], D.mode)}
@@ -122,7 +111,7 @@ function vCat(id) {
 
 function startCat(id) {
   const C = CAT[id], d = catDiff(id), tables = isTables(C) ? (D.sel[id] || []).slice() : undefined;
-  const label = `${C.name} · ${DIFFS[d]}${isTables(C) ? " · tafels " + tablesLabel(tables) : ""}`;
+  const label = `${C.name} · ${dn(C, d)}${isTables(C) ? " · tafels " + tablesLabel(tables) : ""}`;
   startQuiz({ kind: "cat", title: C.name, mode: D.mode, count: D.count, parts: [{ cat: id, d, tables }], recordKey: recordKey(id), recordLabel: label, bestKey: isTables(C) ? null : `${id}|${d}` });
 }
 function startMistakes() {
@@ -133,7 +122,7 @@ function startMistakes() {
 
 /* ================= eigen toetsen ================= */
 function partsLabel(parts) {
-  return parts.map(p => CAT[p.cat].name + (p.tables ? ` (${tablesLabel(p.tables)})` : "") + ` · ${DIFFS[p.d].toLowerCase()}`).join(", ");
+  return parts.map(p => CAT[p.cat].name + (p.tables ? ` (${tablesLabel(p.tables)})` : "") + ` · ${CAT[p.cat].levels[p.d].toLowerCase()}`).join(", ");
 }
 function testMeta(t) { return `${t.count} vragen${t.limit ? ` · ${t.limit} s per vraag` : ""}`; }
 
@@ -175,7 +164,7 @@ function vBuilder() {
     const p = dr.parts[C.id], on = !!p;
     let body = "";
     if (on) {
-      body = `<div class="part-b">${seg("pdiff", DIFFS.map((l, i) => [i, l]), p.d, `data-cat="${C.id}"`)}<small class="muted">${C.levels[p.d]}</small>`;
+      body = `<div class="part-b">${seg("pdiff", (C.dnames || DIFFS).map((l, i) => [i, l]), p.d, `data-cat="${C.id}"`)}<small class="muted">${C.levels[p.d]}</small>`;
       if (isTables(C)) {
         const T = TBL[p.d];
         body += `<div class="grid mini mt8" style="grid-template-columns:repeat(${Math.min(5, T.list.length)},1fr)">${T.list.map(t =>
@@ -245,10 +234,8 @@ function importFromHash() {
 
 /* ================= voortgang ================= */
 function vMe() {
-  const s = streaks();
   const tiles = [
-    [s.current, "dagen op rij"], [s.longest, "langste reeks"], [D.bestCombo, "max op rij"],
-    [D.stats.correct, "vragen goed"], [D.stats.total ? Math.round((D.stats.correct / D.stats.total) * 100) + "%" : "–", "goed"], [totalStars(), "sterren"]
+    [D.stats.total, "vragen gedaan"], [D.stats.total ? Math.round((D.stats.correct / D.stats.total) * 100) + "%" : "–", "goed"], [D.bestCombo, "max op rij"]
   ];
   const catRows = CATS.filter(C => D.stats.cats[C.id] && D.stats.cats[C.id].n).map(C => {
     const c = D.stats.cats[C.id], p = Math.round((c.ok / c.n) * 100);
@@ -279,8 +266,8 @@ function renderChart() {
     const v = D.days[dayKey(d)] || { n: 0, ok: 0 };
     data.push({ d, n: v.n, ok: v.ok, today: i === 0 });
   }
-  const goal = D.settings.goal, W = 340, H = 180, pl = 30, pr = 6, pt = 12, pb = 24, pw = W - pl - pr, ph = H - pt - pb;
-  const max = Math.max(goal, ...data.map(x => x.n));
+  const W = 340, H = 180, pl = 30, pr = 6, pt = 12, pb = 24, pw = W - pl - pr, ph = H - pt - pb;
+  const max = Math.max(20, ...data.map(x => x.n));
   const step = max <= 50 ? 10 : max <= 120 ? 25 : max <= 300 ? 50 : 100;
   const yMax = Math.ceil((max * 1.1) / step) * step;
   const y = v => pt + ph - (v / yMax) * ph, base = pt + ph, bw = pw / DAYS, barW = Math.min(14, bw * 0.55);
@@ -297,7 +284,7 @@ function renderChart() {
     }
     if (i % 2 === (DAYS - 1) % 2) svg += `<text x="${cx}" y="${H - 6}" text-anchor="middle" class="${p.today ? "today" : ""}">${p.today ? "vandaag" : p.d.getDate()}</text>`;
   });
-  svg += `<line class="goal" pointer-events="none" x1="${pl}" x2="${W - pr}" y1="${y(goal)}" y2="${y(goal)}"/><text x="${pl + 4}" y="${y(goal) - 5}">dagdoel ${goal}</text></svg>`;
+  svg += "</svg>";
   $("chart").innerHTML = svg;
 
   const tip = $("tip"), card = $("chartCard");
@@ -329,8 +316,6 @@ function vSettings() {
   <h2>Standaardniveau</h2>
   ${seg("set", DIFFS.map((l, i) => [i, l]), D.diff, 'data-key="diff"')}
   <p class="sub small">Zet alle onderwerpen op dit niveau. Per onderwerp kun je het daarna nog aanpassen.</p>
-  <h2>Dagdoel</h2>
-  ${seg("set", [[25, "25"], [50, "50"], [100, "100"], [200, "200"]], st.goal, 'data-key="goal"')}
   <h2>Geluid</h2>
   ${seg("set", [["true", "Aan"], ["false", "Uit"]], st.sound, 'data-key="sound"')}
   <h2>Trillen bij een fout</h2>
@@ -359,7 +344,7 @@ function vOnboard() {
     <input class="input" id="obname" maxlength="20" value="${esc(state.obName)}" placeholder="Je naam" autocomplete="off">
     <div class="foot"><button class="btn" data-act="ob" data-step="1">Volgende</button></div>`;
   return `
-    <div class="onb-hero"><h1>Waar begin je?</h1><p class="sub">Dit bepaalt tot hoever de tafels gaan. Je kunt het altijd aanpassen.</p></div>
+    <div class="onb-hero"><h1>Waar begin je?</h1><p class="sub">Dit bepaalt tot hoever de tafels gaan. Je kunt het per onderwerp altijd aanpassen.</p></div>
     <div class="lvls">
       <button class="lvl" data-act="obdone" data-v="0"><b>Makkelijk</b><span>Tafels tot en met ×10</span><small>Om de tafels eerst in je hoofd te krijgen</small></button>
       <button class="lvl" data-act="obdone" data-v="1"><b>Gemiddeld</b><span>Tafels tot en met ×20</span><small>Wat je voor de opleiding moet kennen</small></button>
@@ -461,11 +446,6 @@ const ACT = {
   set: el => {
     const k = el.dataset.key, v = el.dataset.v;
     if (k === "diff") { D.diff = +v; D.catDiff = {}; }
-    else if (k === "goal") {
-      D.settings.goal = +v;
-      const t = D.days[dayKey()];
-      if (t && !t.met && t.n >= D.settings.goal) { t.met = true; toast("Dagdoel gehaald", "good"); }
-    }
     else if (k === "sound" || k === "vibrate") { D.settings[k] = v === "true"; if (k === "sound" && D.settings.sound) { sfx.unlock(); sfx.good(); } }
     else D.settings[k] = v;
     save(); applyTheme(); render();

@@ -1,4 +1,5 @@
 // Inhoud: onderwerpen met vraaggeneratoren en voorbeeldtoetsen.
+import { colorOf, colorHint, COLORS, BETS, BET, randomBet, tableSVG } from "./roulette.js";
 
 const R = Math.random;
 export const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -48,6 +49,30 @@ function tableGen(make) {
   };
 }
 
+/* ---------- kleuren ---------- */
+const KLEUR_SETS = [range(12).map(String), range(24).map(String), ["0", "00", ...range(36).map(String)]];
+function kleurItem(n) {
+  const num = n === "0" || n === "00" ? n : +n, c = colorOf(num);
+  return Q("kleuren", n, c, colorHint(num), {
+    t: `Kleur van ${n}`, fk: "k" + n, noEq: true,
+    choices: COLORS, ai: COLORS.findIndex(x => x.toLowerCase() === c), answerText: c
+  });
+}
+
+/* ---------- inzetten ---------- */
+const BET_NAMES = BETS.map(b => b.name);
+function betItem(d) {
+  const bet = randomBet(d), B = BET[bet.type];
+  return Q("inzetten", "", B.p, `${B.name}${B.fr ? ` (${B.fr})` : ""} op ${bet.label}: ${B.p} tegen 1`, {
+    t: `${B.name} ${bet.label}`, visual: tableSVG(bet), noEq: true,
+    steps: [
+      { kind: "choice", label: "Welke inzet ligt hier?", choices: BET_NAMES, a: BETS.indexOf(B) },
+      { kind: "num", label: "Wat is de uitbetaling?", unit: "tegen 1", a: B.p }
+    ],
+    answerText: `${B.name}, ${B.p} tegen 1`
+  });
+}
+
 // Nieuwe onderwerpen komen in deze lijst, vóór "Alles door elkaar".
 export const CATS = [
   {
@@ -55,6 +80,20 @@ export const CATS = [
     desc: "De tafels van 5, 8, 11, 17 en 35. Kies zelf welke tafels je wilt oefenen.",
     levels: ["Tot en met ×10", "Tot en met ×20", "Tot en met ×30"],
     items: tableItems(tafelItem), gen: tableGen(tafelItem)
+  },
+  {
+    id: "kleuren", name: "Kleuren", sym: "●", color: "#c62828", defD: 2,
+    desc: "Welke kleur hoort bij welk nummer? Tik op rood, zwart of groen.",
+    dnames: ["1–12", "1–24", "Alles"],
+    levels: ["Nummers 1 t/m 12", "Nummers 1 t/m 24", "Alle nummers, ook 0 en 00"],
+    items: d => KLEUR_SETS[d].map(kleurItem), gen: d => kleurItem(pick(KLEUR_SETS[d]))
+  },
+  {
+    id: "inzetten", name: "Inzetten en uitbetalingen", sym: "◎", color: "#b7791f", defD: 2,
+    desc: "Je ziet een fiche op de Amerikaanse tafel. Kies welke inzet het is en vul de uitbetaling in.",
+    dnames: ["Binnen", "Buiten", "Alles"],
+    levels: ["Inside bets: straight up t/m six line", "Outside bets: column, dozen en de kansen", "Alle inzetten door elkaar"],
+    gen: d => betItem(d)
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,
@@ -71,5 +110,7 @@ export const PRESETS = [
   { name: "Alle tafels t/m ×20", parts: [{ cat: "tafels", d: 1, tables: TABLES.slice() }], count: 50, limit: 0 },
   { name: "Snelle tafels: 5 seconden per som", parts: [{ cat: "tafels", d: 1, tables: TABLES.slice() }], count: 25, limit: 5 },
   { name: "Alleen 17 en 35", parts: [{ cat: "tafels", d: 1, tables: [17, 35] }], count: 25, limit: 0 },
-  { name: "Alle tafels t/m ×10", parts: [{ cat: "tafels", d: 0, tables: TABLES.slice() }], count: 25, limit: 0 }
+  { name: "Alle tafels t/m ×10", parts: [{ cat: "tafels", d: 0, tables: TABLES.slice() }], count: 25, limit: 0 },
+  { name: "Alle kleuren", parts: [{ cat: "kleuren", d: 2 }], count: 38, limit: 0 },
+  { name: "Alle inzetten en uitbetalingen", parts: [{ cat: "inzetten", d: 2 }], count: 25, limit: 0 }
 ];

@@ -364,3 +364,20 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .item.next{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
 .locked-tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--muted);padding:8px 0}
 .locked-tag svg{width:14px;height:14px}
+
+/* keuzevragen en tafeltekening */
+.qvis:empty{display:none}
+.qvis{width:100%;margin-bottom:10px}
+.qvis svg.rt{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:8px}
+.qvis+.q{font-size:22px}
+.ansrow{display:flex;align-items:baseline;justify-content:center;gap:10px}
+.ansrow .ans{min-width:120px}
+.unit{font-size:20px;font-weight:700;color:var(--muted)}
+.pad.choice{grid-template-columns:repeat(3,1fr);gap:7px}
+.pad.choice.c3{grid-template-columns:repeat(3,1fr)}
+.pad.choice button{font-size:15px;padding:12px 4px;line-height:1.2;border-radius:12px}
+.pad.choice.c3 button{font-size:19px;padding:18px 6px}
+.pad.choice button.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.pad.choice button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.pad.choice button:disabled{opacity:1}
+.qbox:has(.qvis:not(:empty)){justify-content:flex-start;min-height:0;padding-top:0}

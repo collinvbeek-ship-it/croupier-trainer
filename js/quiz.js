@@ -1,8 +1,8 @@
 // De oefen-engine: vragen kiezen, antwoorden nakijken, timers en het resultaat.
-import { D, save, dayKey, streaks } from "./store.js";
+import { D, save, dayKey } from "./store.js";
 import { CAT, fmt } from "./content.js";
 import { recordAnswer, tableStars, factWeight } from "./game.js";
-import { sfx, toast } from "./fx.js";
+import { sfx } from "./fx.js";
 import { $, ICON } from "./ui.js";
 
 const PRAISE = ["Goed", "Klopt", "Juist", "Goed zo"];
@@ -20,7 +20,8 @@ export function initQuiz(cb) {
   $("pad").addEventListener("pointerdown", e => {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
-    e.preventDefault(); press(b.dataset.k);
+    e.preventDefault();
+    if (b.dataset.c !== undefined) choose(+b.dataset.c); else press(b.dataset.k);
   });
   $("fb").addEventListener("pointerdown", () => { if (S && S.locked && !S.lastOk) press("ok"); });
   document.addEventListener("keydown", e => {
@@ -37,9 +38,15 @@ export function initQuiz(cb) {
 function buildPad(special) {
   const digits = D.settings.keypad === "calc" ? ["7", "8", "9", "4", "5", "6", "1", "2", "3"] : ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
   const s1 = special.includes("−") ? "−" : "", s2 = special.includes(",") ? "," : "";
+  $("pad").className = "pad";
   $("pad").innerHTML = [...digits, s1, "0", s2].map(k =>
     k ? `<button data-k="${k}" class="${k === "−" || k === "," ? "sp" : ""}">${k}</button>` : '<button class="blank" disabled aria-hidden="true"></button>'
   ).join("") + '<button data-k="del" class="del" aria-label="Wissen">⌫</button><button data-k="ok" class="ok wide">OK</button>';
+}
+function buildChoices(choices) {
+  const pad = $("pad");
+  pad.className = "pad choice" + (choices.length === 3 ? " c3" : "") + (choices.length % 2 && choices.length !== 3 ? " odd" : "");
+  pad.innerHTML = choices.map((c, i) => `<button data-c="${i}">${c}</button>`).join("");
 }
 
 export function startQuiz(cfg) {
@@ -70,7 +77,7 @@ export function startQuiz(cfg) {
     starTables, starsBefore: starTables.map(s => tableStars(s.cat, s.t, s.d))
   };
 
-  buildPad([...special]);
+  S.special = [...special];
   $("qtop").classList.toggle("race", mode === "race");
   $("qtop").classList.remove("urgent");
   $("barWrap").classList.toggle("hidden", mode === "oefen");
@@ -130,24 +137,37 @@ function nextQuestion() {
 }
 
 const sizeFor = t => { const n = t.length + 2; return n <= 9 ? "52px" : n <= 13 ? "42px" : n <= 17 ? "34px" : "28px"; };
+const stepsOf = q => q.steps || (q.choices ? [{ kind: "choice", choices: q.choices, a: q.ai }] : [{ kind: "num", a: q.a }]);
 
 function next() {
   if (!S || S.done) return;
   clearTimeout(S.pending); S.pending = null;
+  clearTimeout(S.stepTimer); S.busy = false;
   if (S.results.length >= S.total) { finish(false); return; }
   const q = nextQuestion();
-  S.cur = q; S.input = ""; S.locked = false;
+  S.cur = q; S.locked = false;
+  S.st = stepsOf(q); S.si = 0; S.sOk = []; S.sGiven = [];
   S.recent.push(q.key); if (S.recent.length > 30) S.recent.shift();
   S.asked.add(q.key);
-  const qt = $("qtext");
-  qt.innerHTML = q.q + " =";
-  qt.style.fontSize = sizeFor(q.t);
   $("qcat").textContent = CAT[q.cat].name;
-  $("ans").textContent = "";
+  $("qvis").innerHTML = q.visual || "";
   $("fb").className = "fb"; $("fb").innerHTML = "";
+  renderStep();
   updateTop();
   S.t0 = performance.now();
   if (S.qLimit) { S.qEnd = S.t0 + S.qLimit * 1000; $("qtBar").style.width = "100%"; $("qtWrap").classList.remove("low"); }
+}
+
+function renderStep() {
+  const q = S.cur, st = S.st[S.si], qt = $("qtext");
+  if (st.label) { qt.textContent = st.label; qt.style.fontSize = "22px"; }
+  else { qt.innerHTML = q.q + (q.noEq ? "" : " ="); qt.style.fontSize = sizeFor(q.noEq ? String(q.q) : q.t); }
+  S.input = "";
+  $("ans").textContent = "";
+  $("ans").classList.toggle("hidden", st.kind === "choice");
+  $("unit").textContent = st.unit || "";
+  $("unit").classList.toggle("hidden", !st.unit);
+  if (st.kind === "choice") buildChoices(st.choices); else buildPad(S.special);
 }
 
 function updateTop() {
@@ -165,13 +185,6 @@ function showCombo() {
   el.innerHTML = S.combo >= 3 ? `<span class="${S.combo % 5 === 0 ? "pop" : ""}">${ICON.flame}${S.combo} op rij</span>` : "";
 }
 
-function handleEvents(ev) {
-  ev.forEach(e => {
-    S.events.push(e);
-    if (e.type === "goal") toast("Dagdoel gehaald", "good");
-  });
-}
-
 function press(k) {
   if (!S || S.done) return;
   if (S.locked) {
@@ -180,6 +193,9 @@ function press(k) {
     next();
     if (k === "ok" || k === "del") return;
   }
+  if (S.busy) return;
+  const st = S.st[S.si];
+  if (st.kind === "choice") { if (/^[1-9]$/.test(k) && +k <= st.choices.length) choose(+k - 1); return; }
   if (k === "ok") return submit(false);
   if (k === "del") S.input = S.input.slice(0, -1);
   else if (k === "−") S.input = S.input.startsWith("−") ? S.input.slice(1) : "−" + S.input;
@@ -188,16 +204,46 @@ function press(k) {
   $("ans").textContent = S.input;
 }
 
+function choose(i) {
+  if (!S || S.done) return;
+  if (S.locked) { press("ok"); return; }
+  if (S.busy) return;
+  const st = S.st[S.si];
+  if (st.kind !== "choice") return;
+  [...$("pad").children].forEach((el, j) => { el.disabled = true; if (j === st.a) el.classList.add("right"); else if (j === i) el.classList.add("wrong"); });
+  stepDone(i === st.a, st.choices[i]);
+}
+
 function submit(timedOut) {
   if (!S || S.locked || S.done) return;
-  let val = null;
-  if (!timedOut) {
-    const s = S.input.replace("−", "-").replace(",", ".");
-    if (!/\d/.test(s)) return;
-    val = parseFloat(s);
+  if (timedOut) return finalize(false, true);
+  const st = S.st[S.si];
+  const s = S.input.replace("−", "-").replace(",", ".");
+  if (!/\d/.test(s)) return;
+  stepDone(Math.abs(parseFloat(s) - st.a) < 1e-6, S.input);
+}
+
+// Na elke stap: tussenstap tonen en door, of de hele vraag afronden.
+function stepDone(ok, given) {
+  S.sOk.push(ok); S.sGiven.push(given);
+  const st = S.st[S.si];
+  if (S.si < S.st.length - 1) {
+    const corr = st.kind === "choice" ? st.choices[st.a] : fmt(st.a);
+    const fb = $("fb");
+    fb.className = "fb " + (ok ? "good" : "bad");
+    fb.innerHTML = ok ? `Goed: ${corr}` : `Niet goed. Het is ${corr}.`;
+    if (ok) sfx.good(); else sfx.bad();
+    S.busy = true;
+    S.stepTimer = setTimeout(() => { S.busy = false; S.si++; renderStep(); }, ok ? 700 : 1800);
+    return;
   }
+  finalize(S.sOk.every(Boolean), false);
+}
+
+function finalize(ok, timedOut) {
+  clearTimeout(S.stepTimer); S.busy = false;
   S.locked = true; S.lockedAt = performance.now();
-  const q = S.cur, ok = val !== null && Math.abs(val - q.a) < 1e-6;
+  const q = S.cur;
   const secs = Math.min(60, (performance.now() - S.t0) / 1000);
 
   if (ok) {
@@ -205,8 +251,8 @@ function submit(timedOut) {
     if (S.combo > D.bestCombo) D.bestCombo = S.combo;
   } else S.combo = 0;
 
-  const ev = recordAnswer(q, ok, secs);
-  S.results.push({ q, given: timedOut ? null : S.input, ok, secs });
+  recordAnswer(q, ok, secs);
+  S.results.push({ q, given: timedOut ? null : S.sGiven.join(" · "), ok, secs });
   S.lastOk = ok;
 
   const fb = $("fb");
@@ -216,11 +262,11 @@ function submit(timedOut) {
     sfx.good();
   } else {
     fb.className = "fb bad";
-    fb.innerHTML = `${timedOut ? "Tijd is op." : "Niet goed."} Het is ${fmt(q.a)}${q.hint ? `<small>${q.hint}</small>` : ""}<small class="tap">Tik om verder te gaan</small>`;
+    fb.innerHTML = `${timedOut ? "Tijd is op." : "Niet goed."} Het is ${q.answerText || fmt(q.a)}${q.hint ? `<small>${q.hint}</small>` : ""}<small class="tap">Tik om verder te gaan</small>`;
     sfx.bad();
     if (S.mode === "oefen") S.retry.push({ q, due: S.results.length + 3 });
   }
-  showCombo(); handleEvents(ev); updateTop();
+  showCombo(); updateTop();
   const delay = ok ? (S.mode === "race" ? 250 : 600) : (S.mode === "race" ? 1200 : 3200);
   S.pending = setTimeout(next, delay);
 }
@@ -280,9 +326,6 @@ function finish(aborted) {
   }
 
   if (S.mode === "toets" && complete && n >= 10 && pct === 100) hl.push({ cls: "green", icon: ICON.check, text: "Foutloos." });
-  S.events.forEach(e => {
-    if (e.type === "goal") { const st = streaks(); hl.push({ cls: "green", icon: ICON.check, text: `Dagdoel gehaald. Reeks: ${st.current} ${st.current === 1 ? "dag" : "dagen"}.` }); }
-  });
   if (S.maxCombo >= 5) hl.push({ cls: "", icon: ICON.flame, text: `${S.maxCombo} op rij goed${S.maxCombo >= D.bestCombo ? ", je beste tot nu toe" : ""}.` });
   save();
 
@@ -298,7 +341,7 @@ function finish(aborted) {
   const title = { toets: "Toets klaar", oefen: "Goed geoefend", race: "Tijd is om" }[S.mode];
   const res = {
     cfg, title, mode: S.mode, n, good, pct, avg, aborted, hl,
-    wrong: wrong.map(x => ({ t: x.q.t, given: x.given, a: x.q.a })), weak, retryItems: [...retryMap.values()]
+    wrong: wrong.map(x => ({ t: x.q.t, given: x.given, a: x.q.answerText || x.q.a })), weak, retryItems: [...retryMap.values()]
   };
   $("quiz").classList.add("hidden");
   onDone(res);
