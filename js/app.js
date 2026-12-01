@@ -344,6 +344,9 @@ function vOnboard() {
 function vResult(res) {
   const sub = res.mode === "race" ? "goed in 60 seconden" : res.n ? `${res.good} van de ${res.n} antwoorden goed` : "";
   const fmtS = s => s.toFixed(1).replace(".", ",") + " s";
+  // Bij de tafels alleen de gemiddelde tijd en de fouten, geen lijst met tijd per som.
+  const tablesOnly = res.items.length > 0 && res.items.every(x => x.cat === "tafels");
+  const wrongItems = res.items.filter(x => !x.ok);
   return `
   <div class="res-head">
     <h1>${res.title}</h1>
@@ -357,7 +360,8 @@ function vResult(res) {
     <div class="stat"><b>${fmtS(res.avg)}</b><small>gem. tijd</small></div>
   </div>
   ${res.weak.length ? `<h2>Hier mag je meer op oefenen</h2><div class="weak">${res.weak.map(q => `<span class="chip">${q.t}</span>`).join("")}</div>` : ""}
-  ${res.items.length ? `<h2>Per vraag</h2><div class="qlist">${res.items.map((x, i) => {
+  ${tablesOnly && wrongItems.length ? `<h2>Fouten</h2><div class="qlist">${wrongItems.map(x => `<div class="qi bad"><span class="qi-m">✕</span><span class="qi-t"><b>${esc(x.t)}</b><small>Jij: ${x.given === null ? "tijd op" : esc(x.given)} · Goed: ${esc(String(x.a))}</small></span></div>`).join("")}</div>` : ""}
+  ${res.items.length && !tablesOnly ? `<h2>Per vraag</h2><div class="qlist">${res.items.map((x, i) => {
     const st = x.ok ? "ok" : x.good > 0 ? "half" : "bad", mark = x.ok ? "✓" : x.good > 0 ? "½" : "✕";
     const ans = String(x.a).replace(".", ",").replace("-", "−");
     return `<div class="qi ${st}"><span class="qi-m">${mark}</span><span class="qi-t"><b>${i + 1}. ${esc(x.t)}</b>${x.ok ? "" : `<small>Jij: ${x.given === null ? "tijd op" : esc(x.given)} · Goed: ${esc(ans)}</small>`}</span><span class="qi-s">${fmtS(x.secs)}</span></div>`;

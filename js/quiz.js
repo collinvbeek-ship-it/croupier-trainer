@@ -356,7 +356,7 @@ function finish(aborted) {
   $("quiz").classList.add("hidden");
   try { onDone(res); } catch (e) { report(e); }
 }
-const perQuestion = r => r.map(x => ({ t: x.q.t, ok: x.ok, good: x.good ?? (x.ok ? 1 : 0), parts: x.parts || 1, given: x.given, a: x.q.answerText || x.q.a, secs: x.secs }));
+const perQuestion = r => r.map(x => ({ cat: x.q.cat, t: x.q.t, ok: x.ok, good: x.good ?? (x.ok ? 1 : 0), parts: x.parts || 1, given: x.given, a: x.q.answerText || x.q.a, secs: x.secs }));
 
 function buildResult(aborted) {
   const cfg = S.cfg, r = S.results, n = r.reduce((s, x) => s + x.parts, 0), good = r.reduce((s, x) => s + x.good, 0);
