@@ -419,5 +419,5 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .qbox.tapq{justify-content:flex-start;min-height:0;padding-top:0}
 .qbox.tapq .qcat{order:-2}
 .qbox.tapq .q{order:-1;margin-bottom:8px;font-size:34px!important}
-.qvis svg.blank{display:block;width:100%;max-width:400px;max-height:calc(100dvh - 330px);height:auto;margin:0 auto;touch-action:manipulation;cursor:pointer}
+.qvis svg.blank{display:block;width:100%;max-width:440px;max-height:calc(100dvh - 280px);height:auto;margin:0 auto;touch-action:manipulation;cursor:pointer}
 .pad.none{display:none}

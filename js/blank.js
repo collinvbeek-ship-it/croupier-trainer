@@ -3,9 +3,12 @@
 const R = Math.random;
 const pick = arr => arr[Math.floor(R() * arr.length)];
 
-const L = 34, T = 4, W = 100, H = 42, ZH = 54;
+// Van links naar rechts: kansen (1–18 … 19–36), dozens, dan de nummers. Onderaan de columns.
+const OX = 4, OW = 32, DX = OX + OW, DW = 36;
+const L = DX + DW, T = 4, W = 96, H = 42, ZH = 54, CH = 32;
 const G0 = T + ZH;                         // bovenrand van rij 1-2-3
-const VW = L + 3 * W + 6, VH = G0 + 12 * H + 6;
+const GB = G0 + 12 * H;                    // onderrand van rij 34-35-36
+const VW = L + 3 * W + 6, VH = GB + CH + 6;
 const colOf = n => (n - 1) % 3, rowOf = n => Math.floor((n - 1) / 3);
 const cx = n => L + colOf(n) * W + W / 2, cy = n => G0 + rowOf(n) * H + H / 2;
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -55,7 +58,7 @@ export function randomSpot(d) {
 
 // Dichtstbijzijnde plek bij een tik (in SVG-coördinaten), of null als je naast de tafel tikt.
 export function hitTest(x, y) {
-  if (x < L - 22 || x > L + 3 * W + 6 || y < T - 4 || y > G0 + 12 * H + 6) return null;
+  if (x < L - 20 || x > L + 3 * W + 6 || y < T - 4 || y > GB + 8) return null;
   let best = null, bd = Infinity;
   for (const s of SPOTS) {
     const d = (s.x - x) ** 2 + ((s.y - y) * 1.15) ** 2;
@@ -72,8 +75,18 @@ export function blankSVG(marks = {}) {
   s += `<rect x="0" y="0" width="${VW}" height="${VH}" rx="10" fill="${FELT}"/>`;
   const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${LINE}" stroke-width="1.4"/>`;
   const txt = (x, y, t, fill = "#fff", size = 17) => `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central">${t}</text>`;
-  // strook links voor streets en six lines
-  s += `<rect x="4" y="${G0}" width="${L - 4}" height="${12 * H}" fill="rgba(255,255,255,.06)"/>`;
+  const vtxt = (x, y, t, size = 12) => `<text x="${x}" y="${y}" fill="#fff" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 ${x} ${y})">${t}</text>`;
+  // dozens: elk 4 rijen hoog
+  ["1st 12", "2nd 12", "3rd 12"].forEach((l, k) => { const y = G0 + k * 4 * H; s += box(DX, y, DW, 4 * H) + vtxt(DX + DW / 2, y + 2 * H, l, 13); });
+  // kansen: elk 2 rijen hoog
+  ["1–18", "EVEN", "RED", "BLACK", "ODD", "19–36"].forEach((l, k) => {
+    const y = G0 + k * 2 * H, mx = OX + OW / 2, my = y + H;
+    s += box(OX, y, OW, 2 * H);
+    if (l === "RED" || l === "BLACK") s += `<path d="M${mx},${my - 22} L${mx + 10},${my} L${mx},${my + 22} L${mx - 10},${my} Z" fill="${l === "RED" ? NUM_RED : NUM_BLACK}" stroke="${LINE}" stroke-width="1"/>`;
+    else s += vtxt(mx, my, l, 12);
+  });
+  // columns onderaan
+  for (let c = 0; c < 3; c++) s += box(L + c * W, GB, W, CH) + txt(L + c * W + W / 2, GB + CH / 2, "2 to 1", "#fff", 12);
   s += box(L, T, 1.5 * W, ZH) + box(L + 1.5 * W, T, 1.5 * W, ZH);
   for (let n = 1; n <= 36; n++) s += box(L + colOf(n) * W, G0 + rowOf(n) * H, W, H);
   if (marks.reveal) {
