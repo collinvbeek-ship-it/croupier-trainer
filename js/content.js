@@ -111,7 +111,7 @@ export const CATS = [
   },
   {
     id: "plaatsen", name: "Waar ligt het?", sym: "⌖", color: "#2f6fb0", defD: 2,
-    desc: "Een lege tafel zonder nummers. Tik op de plek waar je de fiche legt, bijvoorbeeld 17/20 of 1–3.",
+    desc: "Een lege tafel zonder nummers. Tik op de plek waar je de fiche legt, bijvoorbeeld 17–20 of 1–3.",
     dnames: ["Nummers", "Combinaties", "Alles"],
     levels: ["Losse nummers, ook 0 en 00", "Split, street, corner, six line en top line", "Nummers en combinaties door elkaar"],
     gen: d => plekItem(d)

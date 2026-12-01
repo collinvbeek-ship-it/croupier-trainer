@@ -56,21 +56,21 @@ function straight() {
 function split() {
   if (R() < 0.15) {
     return pick([
-      { label: "0/00", x: M + ZW / 2, y: ZMID },
-      { label: "0/1", x: GX, y: cy(1) },
-      { label: "0/2", x: GX, y: ZMID + H * 0.25 },
-      { label: "00/2", x: GX, y: ZMID - H * 0.25 },
-      { label: "00/3", x: GX, y: cy(3) }
+      { label: "0–00", x: M + ZW / 2, y: ZMID },
+      { label: "0–1", x: GX, y: cy(1) },
+      { label: "0–2", x: GX, y: ZMID + H * 0.25 },
+      { label: "00–2", x: GX, y: ZMID - H * 0.25 },
+      { label: "00–3", x: GX, y: cy(3) }
     ]);
   }
   for (;;) {
     const a = ri(1, 36);
     if (R() < 0.5) {               // boven elkaar in dezelfde kolom
       if ((a - 1) % 3 === 2) continue;
-      return { label: `${a}/${a + 1}`, x: cx(a), y: T + rowOf(a) * H };
+      return { label: `${a}–${a + 1}`, x: cx(a), y: T + rowOf(a) * H };
     }
     if (a + 3 > 36) continue;      // naast elkaar
-    return { label: `${a}/${a + 3}`, x: X(colOf(a) + 1), y: cy(a) };
+    return { label: `${a}–${a + 3}`, x: X(colOf(a) + 1), y: cy(a) };
   }
 }
 function street() {
@@ -81,14 +81,14 @@ function corner() {
   for (;;) {
     const a = ri(1, 32);
     if ((a - 1) % 3 === 2) continue;
-    return { label: `${a}/${a + 1}/${a + 3}/${a + 4}`, x: X(colOf(a) + 1), y: T + rowOf(a) * H };
+    return { label: `${a}–${a + 4}`, x: X(colOf(a) + 1), y: T + rowOf(a) * H };
   }
 }
 function six() {
   const c = ri(0, 10), a = c * 3 + 1;
   return { label: `${a}–${a + 5}`, x: X(c + 1), y: GRID_B };
 }
-function five() { return { label: "0, 00, 1, 2, 3", x: GX, y: GRID_B }; }
+function five() { return { label: "0–00–1–2–3", x: GX, y: GRID_B }; }
 function column() {
   const k = ri(0, 2), r = 2 - k;   // 1e kolom (1, 4, 7 …) ligt onderaan
   return { label: `${["1e", "2e", "3e"][k]} kolom`, x: X(12) + CW / 2, y: T + r * H + H / 2 };

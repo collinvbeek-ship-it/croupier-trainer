@@ -21,27 +21,35 @@ const add = (type, label, x, y) => SPOTS.push({ id: type + ":" + label, type, la
 add("straight", "0", L + 0.75 * W, T + ZH / 2);
 add("straight", "00", L + 2.25 * W, T + ZH / 2);
 for (let n = 1; n <= 36; n++) add("straight", String(n), cx(n), cy(n));
-add("split", "0/00", L + 1.5 * W, T + ZH / 2);
-add("split", "0/1", L + 0.5 * W, G0);
-add("split", "0/2", L + 1.25 * W, G0);
-add("split", "00/2", L + 1.75 * W, G0);
-add("split", "00/3", L + 2.5 * W, G0);
+add("split", "0–00", L + 1.5 * W, T + ZH / 2);
+add("split", "0–1", L + 0.5 * W, G0);
+add("split", "0–2", L + 1.25 * W, G0);
+add("split", "00–2", L + 1.75 * W, G0);
+add("split", "00–3", L + 2.5 * W, G0);
 for (let n = 1; n <= 36; n++) {
   const c = colOf(n), r = rowOf(n);
-  if (c < 2) add("split", `${n}/${n + 1}`, L + (c + 1) * W, cy(n));
-  if (r < 11) add("split", `${n}/${n + 3}`, cx(n), G0 + (r + 1) * H);
-  if (c < 2 && r < 11) add("corner", `${n}/${n + 1}/${n + 3}/${n + 4}`, L + (c + 1) * W, G0 + (r + 1) * H);
+  if (c < 2) add("split", `${n}–${n + 1}`, L + (c + 1) * W, cy(n));
+  if (r < 11) add("split", `${n}–${n + 3}`, cx(n), G0 + (r + 1) * H);
+  if (c < 2 && r < 11) add("corner", `${n}–${n + 4}`, L + (c + 1) * W, G0 + (r + 1) * H);
 }
 for (let r = 0; r < 12; r++) {
   const a = r * 3 + 1;
   add("street", `${a}–${a + 2}`, L, G0 + r * H + H / 2);
   if (r < 11) add("six", `${a}–${a + 5}`, L, G0 + (r + 1) * H);
 }
-add("top", "0/00/1/2/3", L, G0);
+add("top", "0–00–1–2–3", L, G0);
 const SPOT = Object.fromEntries(SPOTS.map(s => [s.id, s]));
 
-export const spot = id => SPOT[id];
-export const spotName = id => { const s = SPOT[id]; return s ? `${TYPE_NAMES[s.type]} ${s.label}` : "–"; };
+// Oude notatie (17/20, 14/15/17/18) uit de foutenbak omzetten naar de nieuwe (17–20, 14–18).
+export function normId(id) {
+  if (!id || SPOT[id]) return id;
+  const [type, label = ""] = id.split(":"), p = label.split("/");
+  if (type === "top") return "top:0–00–1–2–3";
+  if (p.length > 1) return `${type}:${p[0]}–${p[p.length - 1]}`;
+  return id;
+}
+export const spot = id => SPOT[normId(id)];
+export const spotName = id => { const s = spot(id); return s ? `${TYPE_NAMES[s.type]} ${s.label}` : "–"; };
 
 // Welke soorten per niveau, met weging.
 const POOLS = [
@@ -98,13 +106,13 @@ export function blankSVG(marks = {}) {
     }
   }
   const chip = (id, kind) => {
-    const p = SPOT[id]; if (!p) return "";
+    const p = spot(id); if (!p) return "";
     const ring = kind === "good" ? "#2fbf71" : kind === "bad" ? "#ff5c63" : "#6b4a0d";
     const fill = kind === "bad" ? "#f6b1ad" : "#f4c84a";
     return `<g><circle cx="${p.x}" cy="${p.y}" r="12" fill="${fill}" stroke="${ring}" stroke-width="${kind ? 4 : 1.5}"/>` +
       `<circle cx="${p.x}" cy="${p.y}" r="7.5" fill="none" stroke="#6b4a0d" stroke-width="1.2" stroke-dasharray="2.5 2.5"/></g>`;
   };
-  if (marks.tapped && marks.tapped !== marks.correct) s += chip(marks.tapped, "bad");
+  if (marks.tapped && marks.tapped !== normId(marks.correct)) s += chip(marks.tapped, "bad");
   if (marks.correct) s += chip(marks.correct, marks.tapped ? "good" : "");
   return s + "</svg>";
 }

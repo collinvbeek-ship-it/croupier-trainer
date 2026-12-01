@@ -4,7 +4,7 @@ import { CAT, fmt } from "./content.js";
 import { recordAnswer, tableStars, factWeight } from "./game.js";
 import { sfx } from "./fx.js";
 import { $, ICON } from "./ui.js";
-import { blankSVG, hitTest, spotName } from "./blank.js";
+import { blankSVG, hitTest, spotName, normId } from "./blank.js";
 
 const PRAISE = ["Goed", "Klopt", "Juist", "Goed zo"];
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -199,7 +199,7 @@ function tapTable(e) {
   if (!id) return;
   e.preventDefault();
   $("qvis").innerHTML = blankSVG({ tapped: id, correct: st.a, reveal: true });
-  stepDone(id === st.a, spotName(id));
+  stepDone(id === normId(st.a), spotName(id));
 }
 
 function updateTop() {
