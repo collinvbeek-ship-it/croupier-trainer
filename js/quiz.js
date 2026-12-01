@@ -4,6 +4,7 @@ import { CAT, fmt } from "./content.js";
 import { recordAnswer, tableStars, factWeight } from "./game.js";
 import { sfx } from "./fx.js";
 import { $, ICON } from "./ui.js";
+import { blankSVG, hitTest, spotName } from "./blank.js";
 
 const PRAISE = ["Goed", "Klopt", "Juist", "Goed zo"];
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -33,6 +34,7 @@ export function initQuiz(cb) {
     else if (e.key === "-") press("−");
   });
   $("qStop").onclick = stop;
+  $("qvis").addEventListener("pointerdown", tapTable);
 }
 
 function buildPad(special) {
@@ -176,7 +178,28 @@ function renderStep() {
   $("ans").classList.toggle("hidden", st.kind === "choice");
   $("unit").textContent = st.unit || "";
   $("unit").classList.toggle("hidden", !st.unit);
-  if (st.kind === "choice") buildChoices(st); else buildPad(S.special);
+  $("qbox").classList.toggle("tapq", st.kind === "tap");
+  if (st.kind === "tap") {
+    $("ans").classList.add("hidden");
+    $("pad").className = "pad none"; $("pad").innerHTML = "";
+    $("qvis").innerHTML = blankSVG();
+  } else if (st.kind === "choice") buildChoices(st); else buildPad(S.special);
+}
+
+// Tik op de lege tafel: zoek de dichtstbijzijnde plek en kijk die na.
+function tapTable(e) {
+  if (!S || S.done || S.locked || S.busy) return;
+  const st = S.st[S.si];
+  if (!st || st.kind !== "tap") return;
+  const svg = $("qvis").querySelector("svg");
+  if (!svg || !svg.getScreenCTM()) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const id = hitTest(p.x, p.y);
+  if (!id) return;
+  e.preventDefault();
+  $("qvis").innerHTML = blankSVG({ tapped: id, correct: st.a, reveal: true });
+  stepDone(id === st.a, spotName(id));
 }
 
 function updateTop() {

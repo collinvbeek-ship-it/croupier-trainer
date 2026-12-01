@@ -1,5 +1,6 @@
 // Inhoud: onderwerpen met vraaggeneratoren en voorbeeldtoetsen.
 import { colorOf, colorHint, COLORS, BETS, BET, randomBet, tableSVG } from "./roulette.js";
+import { randomSpot, TYPE_NAMES } from "./blank.js";
 
 const R = Math.random;
 export const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -75,6 +76,16 @@ function betItem(d) {
   });
 }
 
+/* ---------- waar ligt het? ---------- */
+function plekItem(d) {
+  const s = randomSpot(d), name = TYPE_NAMES[s.type];
+  return Q("plaatsen", s.label, s.id, `${s.label} is een ${name.toLowerCase()}. Het groene fiche laat zien waar hij ligt.`, {
+    t: `Waar ligt ${s.label}`, noEq: true,
+    steps: [{ kind: "tap", name: "plek", a: s.id }],
+    answerText: `${name} ${s.label}`
+  });
+}
+
 // Nieuwe onderwerpen komen in deze lijst, vóór "Alles door elkaar".
 export const CATS = [
   {
@@ -97,6 +108,13 @@ export const CATS = [
     dnames: ["Binnen", "Buiten", "Alles"],
     levels: ["Inside bets: straight up t/m six line", "Outside bets: column, dozen en de kansen", "Alle inzetten door elkaar"],
     gen: d => betItem(d)
+  },
+  {
+    id: "plaatsen", name: "Waar ligt het?", sym: "⌖", color: "#2f6fb0", defD: 2,
+    desc: "Een lege tafel zonder nummers. Tik op de plek waar je de fiche legt, bijvoorbeeld 17/20 of 1–3.",
+    dnames: ["Nummers", "Combinaties", "Alles"],
+    levels: ["Losse nummers, ook 0 en 00", "Split, street, corner, six line en top line", "Nummers en combinaties door elkaar"],
+    gen: d => plekItem(d)
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,

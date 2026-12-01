@@ -415,3 +415,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .qi-t b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .qi-t small{font-size:12px;color:var(--muted)}
 .qi-s{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* lege tafel aantikken */
+.qbox.tapq{justify-content:flex-start;min-height:0;padding-top:0}
+.qbox.tapq .qcat{order:-2}
+.qbox.tapq .q{order:-1;margin-bottom:8px;font-size:34px!important}
+.qvis svg.blank{display:block;width:100%;max-width:400px;max-height:calc(100dvh - 330px);height:auto;margin:0 auto;touch-action:manipulation;cursor:pointer}
+.pad.none{display:none}
