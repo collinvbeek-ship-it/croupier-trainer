@@ -105,6 +105,10 @@ export function blankSVG(marks = {}) {
       s += txt(x + W / 2, y + H / 2, n, "#fff", 15);
     }
   }
+  // dikke lijnen: begin van een nieuw dozijn, en de grens tussen inside en outside bets
+  const thick = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${LINE}" stroke-width="3.5" stroke-linecap="square"/>`;
+  s += thick(DX, G0 + 4 * H, L + 3 * W, G0 + 4 * H) + thick(DX, G0 + 8 * H, L + 3 * W, G0 + 8 * H);
+  s += thick(L, G0, L, GB) + thick(L, GB, L + 3 * W, GB);
   const chip = (id, kind) => {
     const p = spot(id); if (!p) return "";
     const ring = kind === "good" ? "#2fbf71" : kind === "bad" ? "#ff5c63" : "#6b4a0d";

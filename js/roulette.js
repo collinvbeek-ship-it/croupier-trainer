@@ -148,6 +148,10 @@ export function tableSVG(chip) {
       s += `<path d="M${mx - 12},${my} L${mx},${my - 7.5} L${mx + 12},${my} L${mx},${my + 7.5} Z" fill="${l === "Rood" ? NUM_RED : NUM_BLACK}" stroke="${LINE}" stroke-width=".8"/>`;
     } else s += txt(x + 15, y + OH / 2, { "1–18": "1–18", "19–36": "19–36", Even: "EVEN", Oneven: "ODD" }[l], 9);
   });
+  // dikke lijnen: begin van een nieuw dozijn, en de grens tussen inside en outside bets
+  const thick = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${LINE}" stroke-width="3" stroke-linecap="square"/>`;
+  s += thick(X(4), T, X(4), GRID_B + DH) + thick(X(8), T, X(8), GRID_B + DH);
+  s += thick(GX, GRID_B, X(12), GRID_B) + thick(X(12), T, X(12), GRID_B);
   // fiche
   if (chip) {
     s += `<g><circle cx="${chip.x}" cy="${chip.y}" r="8.5" fill="#f4c84a" stroke="#6b4a0d" stroke-width="1.4"/>`;
