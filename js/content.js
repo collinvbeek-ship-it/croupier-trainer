@@ -88,7 +88,7 @@ function plekItem(d) {
 }
 
 /* ---------- uitbetalingsvolgorde ---------- */
-const VOLGORDE_UITLEG = "Volgorde: six line onder, six line boven, street, corners (onder voor boven, rechts voor links), splits (onder, rechts, links, boven) en als laatste de straight up. Een kleur met meer inzetten krijgt alles bij zijn eerste inzet.";
+const VOLGORDE_UITLEG = "Eerst de dikke lijn, goedkoopste eerst: six lines, dan de street. Dan de corners, dan de splits en als laatste de straight up. Binnen een groep eerst wat het verst van de cilinder ligt, dan wat het verst van de dealer ligt. Een kleur met meer inzetten krijgt alles bij zijn eerste inzet.";
 function volgordeItem(d) {
   const rd = makeRound(d), pl = rd.players;
   const sorted = [...pl].sort((a, b) => a.order - b.order);
@@ -133,7 +133,7 @@ export const CATS = [
   },
   {
     id: "volgorde", name: "Uitbetalingsvolgorde", sym: "123", color: "#7048e8", defD: 1,
-    desc: "Gekleurde fiches rond het winnende nummer. Vul per kleur in als hoeveelste hij wordt uitbetaald en hoeveel stukken hij krijgt.",
+    desc: "Gekleurde fiches rond het winnende nummer, met de cilinder boven en de dealer links. Vul per kleur in als hoeveelste hij wordt uitbetaald en hoeveel stukken hij krijgt.",
     dnames: ["2 kleuren", "3 kleuren", "3–5 kleuren"],
     levels: ["2 kleuren, 3 fiches van 1 stuk", "3 kleuren, 4–5 fiches tot 2 stukken", "3–5 kleuren, 5–8 fiches tot 3 stukken"],
     gen: d => volgordeItem(d)

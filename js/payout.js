@@ -15,8 +15,9 @@ const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 
 export const PAYS = { six: 5, street: 11, corner: 8, split: 17, straight: 35 };
 export const TYPE_NL = { six: "Six line", street: "Street", corner: "Corner", split: "Split", straight: "Straight up" };
 
-// Volgorde uit bijlage 3: six line onder, six line boven, street, corners (onder voor boven, rechts voor links),
-// splits (onder, rechts, links, boven) en als laatste de straight up. "Onder" is de kant van de hogere nummers.
+// Volgorde uit bijlage 3. De cilinder staat aan de kant van de 0 (boven), de dealer aan de kant van kolom 1 (links).
+// Eerst de dikke lijn, goedkoopste eerst (six lines, dan street). Dan corners, dan splits, dan straight up.
+// Binnen een groep eerst het verst van de cilinder (onder), dan het verst van de dealer (rechts).
 export function betsAround(n) {
   const c = colOf(n), r = rowOf(n), x0 = GX + c * W, y0 = G0 + r * H, b = [];
   const add = (rank, type, label, x, y) => b.push({ rank, type, label, x, y });
@@ -69,8 +70,11 @@ const FELT = "#1f6b45", LINE = "#e9f3ee", NUM_RED = "#c62828", NUM_BLACK = "#1d1
 export function payoutSVG(round) {
   const { n, bets, players } = round, r = rowOf(n);
   const rmin = Math.max(0, r - 2), rmax = Math.min(11, r + 2);
-  const y1 = rmin === 0 ? 0 : G0 + rmin * H - 10, y2 = rmax === 11 ? GB + CH + 4 : G0 + (rmax + 1) * H + 10;
-  let s = `<svg class="pay" viewBox="0 ${y1} ${VW} ${y2 - y1}" role="img" aria-label="Rouletteveld met fiches rond nummer ${n}">`;
+  const y1 = rmin === 0 ? 0 : G0 + rmin * H - 2, y2 = rmax === 11 ? GB + CH + 4 : G0 + (rmax + 1) * H + 10;
+  // Extra rand: links de dealer, bovenaan de cilinder (aan de kant van de 0).
+  const DL = 34, CT = 34, vx = -DL, vy = y1 - CT, vw = VW + DL, vh = y2 - y1 + CT;
+  let s = `<svg class="pay" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Rouletteveld met fiches rond nummer ${n}, cilinder boven, dealer links">`;
+  s += `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#163f2b"/>`;
   s += `<rect x="0" y="0" width="${VW}" height="${GB + CH + 8}" fill="${FELT}"/>`;
   const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${LINE}" stroke-width="1.4"/>`;
   const txt = (x, y, t, size = 16, fill = "#fff") => `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central">${t}</text>`;
@@ -93,6 +97,14 @@ export function payoutSVG(round) {
   for (let c = 0; c < 3; c++) s += box(GX + c * W, GB, W, CH) + txt(GX + c * W + W / 2, GB + CH / 2, "2 to 1", 12);
   const thick = (a, b, c, d) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${LINE}" stroke-width="4" stroke-linecap="square"/>`;
   s += thick(SX, G0, SX, GB) + thick(GX, GB, SX, GB) + thick(GX, G0 + 4 * H, SX + DW, G0 + 4 * H) + thick(GX, G0 + 8 * H, SX + DW, G0 + 8 * H);
+  // cilinder en dealer
+  const midY = (Math.max(y1, G0) + y2) / 2, cyl = vy + CT / 2;
+  s += `<rect x="${vx}" y="${vy}" width="${vw}" height="${CT - 4}" fill="#0f2f20"/>`;
+  s += `<circle cx="${GX + 1.5 * W - 52}" cy="${cyl - 2}" r="11" fill="#7a4b22" stroke="#e0b25a" stroke-width="2"/><circle cx="${GX + 1.5 * W - 52}" cy="${cyl - 2}" r="4" fill="#e0b25a"/>`;
+  s += `<text x="${GX + 1.5 * W - 34}" y="${cyl - 2}" fill="#ffe8a3" font-size="15" font-weight="800" dominant-baseline="central">CILINDER ▲</text>`;
+  s += `<rect x="${vx}" y="${vy + CT - 4}" width="${DL - 4}" height="${vh - CT + 4}" fill="#0f2f20"/>`;
+  s += `<circle cx="${vx + (DL - 4) / 2}" cy="${midY - 58}" r="7" fill="#ffe8a3"/><path d="M${vx + (DL - 4) / 2 - 10},${midY - 38} a10,10 0 0 1 20,0 z" fill="#ffe8a3"/>`;
+  s += `<text x="${vx + (DL - 4) / 2}" y="${midY + 10}" fill="#ffe8a3" font-size="14" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 ${vx + (DL - 4) / 2} ${midY + 10})">DEALER</text>`;
   // fiches
   for (const b of bets) {
     const pl = players[b.player];
