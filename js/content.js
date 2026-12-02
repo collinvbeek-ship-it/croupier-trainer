@@ -1,6 +1,7 @@
 // Inhoud: onderwerpen met vraaggeneratoren en voorbeeldtoetsen.
 import { colorOf, colorHint, COLORS, BETS, BET, randomBet, tableSVG } from "./roulette.js";
 import { randomSpot, TYPE_NAMES } from "./blank.js";
+import { makeRound, payoutSVG, TYPE_NL, PAYS } from "./payout.js";
 
 const R = Math.random;
 export const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -86,6 +87,20 @@ function plekItem(d) {
   });
 }
 
+/* ---------- uitbetalingsvolgorde ---------- */
+const VOLGORDE_UITLEG = "Volgorde: six line onder, six line boven, street, corners (onder voor boven, rechts voor links), splits (onder, rechts, links, boven) en als laatste de straight up. Een kleur met meer inzetten krijgt alles bij zijn eerste inzet.";
+function volgordeItem(d) {
+  const rd = makeRound(d), pl = rd.players;
+  const sorted = [...pl].sort((a, b) => a.order - b.order);
+  return Q("volgorde", `Nummer ${rd.n} valt`, 0, VOLGORDE_UITLEG, {
+    t: `Nummer ${rd.n} · ${pl.length} kleuren`, visual: payoutSVG(rd), noEq: true,
+    steps: [{ kind: "form", name: "volgorde", label: `Nummer ${rd.n} valt`, parts: pl.length * 2,
+      rows: pl.map(p => ({ name: p.name, color: p.color, ink: p.ink, order: p.order, pay: p.pay,
+        detail: p.bets.map(b => `${b.count}× ${TYPE_NL[b.type].toLowerCase()} ${b.label} = ${b.count * PAYS[b.type]}`).join(", ") })) }],
+    answerText: sorted.map(p => `${p.order}. ${p.name} ${p.pay}`).join(" · ")
+  });
+}
+
 // Nieuwe onderwerpen komen in deze lijst, vóór "Alles door elkaar".
 export const CATS = [
   {
@@ -115,6 +130,13 @@ export const CATS = [
     dnames: ["Nummers", "Combinaties", "Alles"],
     levels: ["Losse nummers, ook 0 en 00", "Split, street, corner, six line en top line", "Nummers en combinaties door elkaar"],
     gen: d => plekItem(d)
+  },
+  {
+    id: "volgorde", name: "Uitbetalingsvolgorde", sym: "123", color: "#7048e8", defD: 1,
+    desc: "Gekleurde fiches rond het winnende nummer. Vul per kleur in als hoeveelste hij wordt uitbetaald en hoeveel stukken hij krijgt.",
+    dnames: ["2 kleuren", "3 kleuren", "3–5 kleuren"],
+    levels: ["2 kleuren, 3 fiches van 1 stuk", "3 kleuren, 4–5 fiches tot 2 stukken", "3–5 kleuren, 5–8 fiches tot 3 stukken"],
+    gen: d => volgordeItem(d)
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,

@@ -1,6 +1,6 @@
 // Network-first: altijd de nieuwste versie als er internet is, anders de opgeslagen versie.
-const CACHE = "croupier-v16";
-const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./css/app.css", "./js/app.js", "./js/store.js", "./js/content.js", "./js/game.js", "./js/quiz.js", "./js/ui.js", "./js/fx.js", "./js/roulette.js", "./js/blank.js"];
+const CACHE = "croupier-v18";
+const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./css/app.css", "./js/app.js", "./js/store.js", "./js/content.js", "./js/game.js", "./js/quiz.js", "./js/ui.js", "./js/fx.js", "./js/roulette.js", "./js/blank.js", "./js/payout.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

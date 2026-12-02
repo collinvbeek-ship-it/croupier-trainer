@@ -27,6 +27,7 @@ export function initQuiz(cb) {
   $("fb").addEventListener("pointerdown", () => { if (S && S.locked && !S.lastOk) press("ok"); });
   document.addEventListener("keydown", e => {
     if (!S || S.done || $("quiz").classList.contains("hidden")) return;
+    if (e.target && e.target.tagName === "INPUT") return;
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (e.key === "Backspace") press("del");
     else if (e.key === "Enter") press("ok");
@@ -157,7 +158,7 @@ function next() {
   if (S.results.length >= S.total) { finish(false); return; }
   const q = nextQuestion();
   S.cur = q; S.locked = false;
-  S.st = stepsOf(q); S.si = 0; S.sOk = []; S.sGiven = [];
+  S.st = stepsOf(q); S.si = 0; S.sOk = []; S.sGiven = []; S.sPts = [];
   S.recent.push(q.key); if (S.recent.length > 30) S.recent.shift();
   S.asked.add(q.key);
   $("qcat").textContent = CAT[q.cat].name;
@@ -178,12 +179,57 @@ function renderStep() {
   $("ans").classList.toggle("hidden", st.kind === "choice");
   $("unit").textContent = st.unit || "";
   $("unit").classList.toggle("hidden", !st.unit);
-  $("qbox").classList.toggle("tapq", st.kind === "tap");
-  if (st.kind === "tap") {
+  $("qbox").classList.toggle("tapq", st.kind === "tap" || st.kind === "form");
+  if (st.kind === "form") {
+    $("ans").classList.add("hidden");
+    buildForm(st);
+  } else if (st.kind === "tap") {
     $("ans").classList.add("hidden");
     $("pad").className = "pad none"; $("pad").innerHTML = "";
     $("qvis").innerHTML = blankSVG();
   } else if (st.kind === "choice") buildChoices(st); else buildPad(S.special);
+}
+
+// Formulier: per kleur de volgorde en het aantal stukken.
+function buildForm(st) {
+  const pad = $("pad");
+  pad.className = "pad form";
+  pad.innerHTML = `<div class="frow fhead"><span></span><span>Als hoeveelste</span><span>Stukken</span></div>` +
+    st.rows.map((r, i) => `<div class="frow" data-i="${i}">
+      <span class="fname"><i style="background:${r.color}"></i>${r.name}</span>
+      <span class="fcell"><input class="fin" id="fo${i}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${r.name}: als hoeveelste"><em class="fcorr" id="fco${i}"></em></span>
+      <span class="fcell"><input class="fin" id="fp${i}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${r.name}: stukken"><em class="fcorr" id="fcp${i}"></em></span>
+    </div>`).join("") + `<button type="button" class="btn fcheck" id="fcheck">Controleer</button>`;
+  $("fcheck").onclick = () => { if (S.locked) safeNext(); else checkForm(); };
+  pad.querySelectorAll(".fin").forEach((el, i, all) => {
+    el.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (all[i + 1]) all[i + 1].focus(); else { el.blur(); checkForm(); }
+    });
+  });
+}
+function checkForm() {
+  if (!S || S.locked || S.busy) return;
+  const st = S.st[S.si];
+  if (!st || st.kind !== "form") return;
+  const val = id => { const v = $(id).value.replace(/\D/g, ""); return v === "" ? null : +v; };
+  if (st.rows.some((r, i) => val("fo" + i) === null || val("fp" + i) === null)) {
+    const fb = $("fb"); fb.className = "fb info"; fb.textContent = "Vul eerst alle vakjes in."; return;
+  }
+  let pts = 0;
+  const given = [];
+  st.rows.forEach((r, i) => {
+    const o = val("fo" + i), p = val("fp" + i), okO = o === r.order, okP = p === r.pay;
+    pts += okO + okP;
+    given.push(`${r.name} ${o}/${p}`);
+    $("fo" + i).classList.add(okO ? "ok" : "no"); $("fp" + i).classList.add(okP ? "ok" : "no");
+    if (!okO) $("fco" + i).textContent = r.order;
+    if (!okP) $("fcp" + i).textContent = r.pay;
+    $("fo" + i).disabled = $("fp" + i).disabled = true;
+  });
+  $("fcheck").textContent = "Volgende";
+  stepDone(pts === st.parts, given.join(", "), pts);
 }
 
 // Tik op de lege tafel: zoek de dichtstbijzijnde plek en kijk die na.
@@ -227,6 +273,7 @@ function press(k) {
   }
   if (S.busy) return;
   const st = S.st[S.si];
+  if (st.kind === "form") { if (k === "ok") checkForm(); return; }
   if (st.kind === "choice") { if (/^[1-9]$/.test(k) && +k <= st.choices.length) choose(+k - 1); return; }
   if (k === "ok") return submit(false);
   if (k === "del") S.input = S.input.slice(0, -1);
@@ -261,9 +308,9 @@ function submit(timedOut) {
 }
 
 // Na elke stap: tussenstap tonen en door, of de hele vraag afronden.
-function stepDone(ok, given) {
-  S.sOk.push(ok); S.sGiven.push(given);
+function stepDone(ok, given, pts) {
   const st = S.st[S.si];
+  S.sOk.push(ok); S.sGiven.push(given); S.sPts.push(pts ?? (ok ? st.parts || 1 : 0));
   if (S.si < S.st.length - 1) {
     const corr = st.kind === "choice" ? st.choices[st.a] : fmt(st.a);
     const fb = $("fb");
@@ -292,7 +339,7 @@ function safeNext() { try { next(); } catch (e) { report(e); try { finish(false)
 function finalizeInner(timedOut) {
   clearTimeout(S.stepTimer); S.busy = false;
   S.locked = true; S.lockedAt = performance.now();
-  const q = S.cur, parts = S.st.length, goodParts = S.sOk.filter(Boolean).length;
+  const q = S.cur, parts = S.st.reduce((s, st) => s + (st.parts || 1), 0), goodParts = S.sPts.reduce((s, x) => s + x, 0);
   const ok = !timedOut && goodParts === parts;
   const secs = Math.min(60, (performance.now() - S.t0) / 1000);
 
@@ -312,7 +359,8 @@ function finalizeInner(timedOut) {
     sfx.good();
   } else {
     let head = timedOut ? "Tijd is op." : "Niet goed.";
-    if (goodParts > 0 && parts > 1) {
+    if (goodParts > 0 && S.st.length === 1) head = `${goodParts} van de ${parts} goed.`;
+    else if (goodParts > 0 && parts > 1) {
       const names = want => S.st.filter((st, i) => !!S.sOk[i] === want).map(st => st.name).join(" en ");
       const goodN = names(true);
       head = `${goodN.charAt(0).toUpperCase() + goodN.slice(1)} goed, ${names(false)} niet.`;

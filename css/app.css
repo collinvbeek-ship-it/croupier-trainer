@@ -421,3 +421,26 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .qbox.tapq .q{order:-1;margin-bottom:8px;font-size:34px!important}
 .qvis svg.blank{display:block;width:100%;max-width:440px;max-height:calc(100dvh - 280px);height:auto;margin:0 auto;touch-action:manipulation;cursor:pointer}
 .pad.none{display:none}
+/* uitbetalingsvolgorde */
+.qvis svg.pay{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:10px}
+.pad.form{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.frow{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;gap:8px;align-items:center}
+.frow.fhead span{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;text-align:center}
+.fname{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;min-width:0}
+.fname i{width:22px;height:22px;border-radius:50%;flex:0 0 auto;border:1.5px solid #1d1f21}
+.fcell{position:relative;display:flex;align-items:center;gap:6px}
+.fin{width:100%;min-width:0;font-size:20px;font-weight:800;text-align:center;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);
+  font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text;outline:none}
+.fin:focus{border-color:var(--accent)}
+.fin.ok{border-color:var(--good);background:var(--good-soft);color:var(--good)}
+.fin.no{border-color:var(--bad);background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+.fin:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+.fcorr{font-style:normal;font-weight:800;color:var(--good);font-size:17px;font-variant-numeric:tabular-nums}
+.fcorr:empty{display:none}
+.fcheck{margin-top:6px}
+.fb.info{background:var(--purple-soft);color:var(--purple)}
+.qbox.tapq{flex:0 0 auto}
+.pad .fcheck{background:var(--accent);color:#fff;border-color:var(--accent);font-size:18px;font-weight:800;padding:14px}
+.pad .fcheck:active{background:var(--accent);opacity:.9}
+.qbox.tapq .fb:empty{display:none}
+.qbox.tapq .ansrow{display:none}
