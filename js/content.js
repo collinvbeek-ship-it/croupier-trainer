@@ -16,7 +16,7 @@ export function fmt(n) {
 
 export const DIFFS = ["Makkelijk", "Gemiddeld", "Moeilijk"];
 // De uitbetalingstafels van roulette. Per niveau gaat de vermenigvuldiger verder.
-export const TABLES = [5, 6, 8, 11, 17, 35];
+export const TABLES = [5, 8, 11, 17, 35];
 // Niveau 0 = t/m ×10, niveau 1 = t/m ×20. Index 2 vangt oude opgeslagen toetsen op.
 export const TBL = [{ list: TABLES, mult: 10 }, { list: TABLES, mult: 20 }, { list: TABLES, mult: 20 }];
 
@@ -31,7 +31,6 @@ function tafelHint(t, m) {
     case 35: return `${m} × 30 + ${m} × 5 = ${m * 30} + ${m * 5}`;
     case 17: return `${m} × 20 − ${m} × 3 = ${m * 20} − ${m * 3}`;
     case 11: return `${m} × 10 + ${m} = ${m * 10} + ${m}`;
-    case 6: return `${m} × 5 + ${m} = ${m * 5} + ${m}`;
     case 8: return `drie keer verdubbelen: ${m * 2}, ${m * 4}, ${m * 8}`;
     case 5: return `${m} × 10 : 2 = ${m * 10} : 2`;
   }
@@ -42,14 +41,15 @@ const tafelItem = (t, m) => Q("tafels", `${m} × ${t}`, t * m, tafelHint(t, m), 
 
 function tableItems(make) {
   return (d, tables) => {
-    const T = TBL[d], ts = tables && tables.length ? tables : T.list;
+    const T = TBL[d], own = (tables || []).filter(t => T.list.includes(t)), ts = own.length ? own : T.list;
     return ts.flatMap(t => range(T.mult).map(m => make(t, m)));
   };
 }
 function tableGen(make) {
   return (d, tables) => {
     const T = TBL[d];
-    return make(tables && tables.length ? pick(tables) : pick(T.list), ri(1, T.mult));
+    const own = (tables || []).filter(t => T.list.includes(t));
+    return make(pick(own.length ? own : T.list), ri(1, T.mult));
   };
 }
 
@@ -105,7 +105,7 @@ function volgordeItem(d) {
 export const CATS = [
   {
     id: "tafels", name: "Uitbetalingstafels", sym: "×", color: "#1b7a4b", tables: true, defD: 1,
-    desc: "De tafels van 5, 6, 8, 11, 17 en 35. Zet hieronder de tafels aan die je wilt oefenen.",
+    desc: "De tafels van 5, 8, 11, 17 en 35. Zet hieronder de tafels aan die je wilt oefenen.",
     dnames: ["×10", "×20"],
     levels: ["Tot en met ×10", "Tot en met ×20"],
     items: tableItems(tafelItem), gen: tableGen(tafelItem)
