@@ -444,3 +444,5 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pad .fcheck:active{background:var(--accent);opacity:.9}
 .qbox.tapq .fb:empty{display:none}
 .qbox.tapq .ansrow{display:none}
+.qvis svg.pic{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;border-radius:10px}
+.qbox:has(.qvis:not(:empty)) .fb:empty{min-height:0;margin-top:0;padding:0}

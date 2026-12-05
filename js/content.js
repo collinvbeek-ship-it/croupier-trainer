@@ -2,6 +2,7 @@
 import { colorOf, colorHint, COLORS, BETS, BET, randomBet, tableSVG } from "./roulette.js";
 import { randomSpot, TYPE_NAMES } from "./blank.js";
 import { makeRound, payoutSVG, TYPE_NL, PAYS } from "./payout.js";
+import { makePicture, pictureSVG, breakdown } from "./picture.js";
 
 const R = Math.random;
 export const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -101,6 +102,16 @@ function volgordeItem(d) {
   });
 }
 
+/* ---------- picture bets ---------- */
+function pictureItem(d) {
+  const pic = makePicture(d);
+  return Q("pictures", "", pic.v, breakdown(pic), {
+    t: `Picture: ${breakdown(pic)}`, visual: pictureSVG(pic), noEq: true,
+    steps: [{ kind: "num", name: "uitbetaling", label: "Wat is de uitbetaling?", unit: "stukken", a: pic.v }],
+    answerText: String(pic.v)
+  });
+}
+
 // Nieuwe onderwerpen komen in deze lijst, vóór "Alles door elkaar".
 export const CATS = [
   {
@@ -137,6 +148,13 @@ export const CATS = [
     dnames: ["2 kleuren", "3 kleuren", "3–5 kleuren"],
     levels: ["2 kleuren, 3 fiches van 1 stuk", "3 kleuren, 4–5 fiches tot 2 stukken", "3–5 kleuren, 5–8 fiches tot 3 stukken"],
     gen: d => volgordeItem(d)
+  },
+  {
+    id: "pictures", name: "Picture bets", sym: "◉", color: "#c2255c", defD: 2,
+    desc: "De picture bets uit bijlage 5. Herken het patroon van fiches (1 stuk per fiche) en vul de uitbetaling in.",
+    dnames: ["2 fiches", "3 fiches", "Alles"],
+    levels: ["Pictures met 2 fiches", "Pictures met 3 fiches", "Alle 14 pictures door elkaar"],
+    gen: d => pictureItem(d)
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,
