@@ -54,7 +54,7 @@ const SHAPES = {
 
 export function makePicture(d) {
   const pool = PICTURES.filter(p => d === 2 || chips(p) === (d === 0 ? 2 : 3));
-  const p = pick(pool), a = ri(1, 10);
+  const p = pick(pool), a = 1;                      // altijd op dezelfde plek als op het blaadje
   const bets = SHAPES[p.v](a).map(([type, x, y]) => ({ type, x, y }));
   return { n: a * 3 + 2, v: p.v, bets };
 }
@@ -67,7 +67,7 @@ export function breakdown(pic) {
 
 const FELT = "#1f6b45", LINE = "#e9f3ee";
 export function pictureSVG(pic) {
-  const c = colOf(pic.n), cmin = Math.max(0, Math.min(c - 2, 7)), cmax = cmin + 4;
+  const cmin = 0, cmax = 3;                          // uitsnede van het blaadje: nul + eerste 4 kolommen
   const x0 = X(cmin) - (cmin === 0 ? ZW : PAD), x1 = X(cmax + 1) + PAD, y0 = -DH - 4, y1 = Y(3) + PAD;
   let s = `<svg class="pic" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="Rouletteveld met een picture bet">`;
   s += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${FELT}"/>`;
@@ -75,12 +75,12 @@ export function pictureSVG(pic) {
   // nul links
   if (cmin === 0) s += `<path d="M0,0 L${-ZW + 14},0 Q${-ZW},0 ${-ZW},${H * 0.6} L${-ZW},${Y(3) - H * 0.6} Q${-ZW},${Y(3)} ${-ZW + 14},${Y(3)} L0,${Y(3)}" fill="none" stroke="${LINE}" stroke-width="1.6"/>`;
   // dozens boven de dikke lijn
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 1; k++) {
     const a = Math.max(X(k * 4), x0), b = Math.min(X(k * 4 + 4), x1);
     if (b <= a) continue;
     s += line(X(k * 4), -DH, X(k * 4), 0);
     const mid = (a + b) / 2;
-    s += `<text x="${mid}" y="${-DH / 2}" fill="#fff" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central">${["1st 12", "2nd 12", "3rd 12"][k]}</text>`;
+    s += `<text x="${mid}" y="${-DH / 2}" fill="#fff" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="rotate(180 ${mid} ${-DH / 2})">${["1st 12", "2nd 12", "3rd 12"][k]}</text>`;
   }
   s += line(x0, -DH, x1, -DH);
   // vakken
