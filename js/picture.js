@@ -4,7 +4,6 @@
 const R = Math.random;
 const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
 const pick = arr => arr[Math.floor(R() * arr.length)];
-const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const PAY = { six: 5, street: 11, corner: 8, split: 17, straight: 35 };
 export const NAME = { six: "six line", street: "street", corner: "corner", split: "split", straight: "straight up" };
@@ -33,37 +32,31 @@ const W = 64, H = 46, DH = 32, ZW = 48, PAD = 8;
 const colOf = n => Math.floor((n - 1) / 3), rowOf = n => (n - 1) % 3;
 const X = c => c * W, Y = r => r * H;
 
-// Alle inzetten waar nummer n in zit (zonder de 0).
-function betsWith(n) {
-  const c = colOf(n), r = rowOf(n), b = [];
-  b.push({ type: "straight", x: X(c) + W / 2, y: Y(r) + H / 2 });
-  if (c > 0) b.push({ type: "split", x: X(c), y: Y(r) + H / 2 });
-  if (c < 11) b.push({ type: "split", x: X(c + 1), y: Y(r) + H / 2 });
-  if (r > 0) b.push({ type: "split", x: X(c) + W / 2, y: Y(r) });
-  if (r < 2) b.push({ type: "split", x: X(c) + W / 2, y: Y(r + 1) });
-  for (const dc of [0, 1]) for (const dr of [0, 1]) {
-    const cc = c + dc, rr = r + dr;              // kruispunt rechtsonder/linksboven enz.
-    if (cc < 1 || cc > 11 || rr < 1 || rr > 2) continue;
-    b.push({ type: "corner", x: X(cc), y: Y(rr) });
-  }
-  b.push({ type: "street", x: X(c) + W / 2, y: 0 });
-  if (c > 0) b.push({ type: "six", x: X(c), y: 0 });
-  if (c < 11) b.push({ type: "six", x: X(c + 1), y: 0 });
-  return b;
-}
+// Vaste vormen zoals op het blaadje. a = de kolom waar het plaatje om draait; posities als [soort, x, y].
+const L1 = a => X(a), MID = a => X(a) + W / 2, L2 = a => X(a + 1);
+const TOP = 0, R1 = Y(1), C1 = Y(1) + H / 2, C0 = Y(0) + H / 2;
+const SHAPES = {
+  13: a => [["six", L1(a), TOP], ["corner", L1(a), R1]],
+  30: a => [["six", L1(a), TOP], ["split", L1(a), C0], ["corner", L1(a), R1]],
+  52: a => [["split", L1(a), C1], ["straight", MID(a), C1]],
+  19: a => [["street", MID(a), TOP], ["corner", L1(a), R1]],
+  40: a => [["six", L1(a), TOP], ["straight", MID(a), C1]],
+  16: a => [["six", L1(a), TOP], ["street", MID(a), TOP]],
+  21: a => [["six", L1(a), TOP], ["street", MID(a), TOP], ["six", L2(a), TOP]],
+  25: a => [["corner", L1(a), R1], ["split", MID(a), R1]],
+  69: a => [["split", L1(a), C1], ["straight", MID(a), C1], ["split", L2(a), C1]],
+  22: a => [["six", L1(a), TOP], ["split", MID(a), R1]],
+  33: a => [["corner", L1(a), R1], ["split", MID(a), R1], ["corner", L2(a), R1]],
+  28: a => [["street", MID(a), TOP], ["split", MID(a), R1]],
+  43: a => [["corner", L1(a), R1], ["straight", MID(a), C1]],
+  46: a => [["street", MID(a), TOP], ["straight", MID(a), C1]]
+};
 
 export function makePicture(d) {
   const pool = PICTURES.filter(p => d === 2 || chips(p) === (d === 0 ? 2 : 3));
-  for (;;) {
-    const p = pick(pool), n = ri(1, 36), all = betsWith(n), placed = [];
-    let ok = true;
-    for (const [type, k] of Object.entries(p.b)) {
-      const opts = shuffle(all.filter(b => b.type === type));
-      if (opts.length < k) { ok = false; break; }
-      placed.push(...opts.slice(0, k));
-    }
-    if (ok) return { n, v: p.v, bets: placed };
-  }
+  const p = pick(pool), a = ri(1, 10);
+  const bets = SHAPES[p.v](a).map(([type, x, y]) => ({ type, x, y }));
+  return { n: a * 3 + 2, v: p.v, bets };
 }
 
 export function breakdown(pic) {
