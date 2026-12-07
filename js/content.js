@@ -1,7 +1,7 @@
 // Inhoud: onderwerpen met vraaggeneratoren en voorbeeldtoetsen.
 import { colorOf, colorHint, COLORS, BETS, BET, randomBet, tableSVG } from "./roulette.js";
 import { randomSpot, TYPE_NAMES } from "./blank.js";
-import { makeRound, payoutSVG, TYPE_NL, PAYS } from "./payout.js";
+import { makeRound, payoutSVG, betsAround, TYPE_NL, PAYS } from "./payout.js";
 import { makePicture, pictureSVG, breakdown } from "./picture.js";
 
 const R = Math.random;
@@ -81,7 +81,7 @@ function betItem(d) {
 /* ---------- waar ligt het? ---------- */
 function plekItem(d) {
   const s = randomSpot(d), name = TYPE_NAMES[s.type];
-  return Q("plaatsen", s.label, s.id, `${s.label} is een ${name.toLowerCase()}. Het groene fiche laat zien waar hij ligt.`, {
+  return Q("plaatsen", s.label, s.id, `${s.label} is een ${name.toLowerCase()}. De groene chip laat zien waar hij ligt.`, {
     t: `Waar ligt ${s.label}`, noEq: true,
     steps: [{ kind: "tap", name: "plek", a: s.id }],
     answerText: `${name} ${s.label}`
@@ -112,6 +112,28 @@ function pictureItem(d) {
   });
 }
 
+/* ---------- grote uitbetaling ---------- */
+// Eén speler met chips op alle inzetten rond het winnende nummer, overal een ander aantal.
+const GROOT_MAX = [3, 5, 10];
+function grootItem(d) {
+  const n = ri(4, 36), max = GROOT_MAX[d] ?? 5;
+  const bets = betsAround(n).map(b => ({ ...b, count: ri(1, max), player: 0 }));
+  const players = [{ name: "Speler", color: "#f4c84a", ink: "#2b2100" }];
+  let total = 0;
+  const lines = ["straight", "split", "corner", "street", "six"].map(t => {
+    const cs = bets.filter(b => b.type === t).map(b => b.count);
+    if (!cs.length) return "";
+    const sum = cs.reduce((a, b) => a + b, 0), v = sum * PAYS[t];
+    total += v;
+    return `${TYPE_NL[t]}: ${cs.join(" + ")}${cs.length > 1 ? ` = ${sum}` : ""} × ${PAYS[t]} = ${v}`;
+  }).filter(Boolean);
+  return Q("groot", `Nummer ${n} valt`, total, lines.join("<br>") + `<br>Totaal: ${total}`, {
+    t: `Nummer ${n}: grote uitbetaling`, visual: payoutSVG({ n, bets, players }), noEq: true,
+    steps: [{ kind: "num", name: "uitbetaling", label: `Nummer ${n} valt. Hoeveel stukken?`, unit: "stukken", a: total }],
+    answerText: String(total)
+  });
+}
+
 // Nieuwe onderwerpen komen in deze lijst, vóór "Alles door elkaar".
 export const CATS = [
   {
@@ -130,31 +152,38 @@ export const CATS = [
   },
   {
     id: "inzetten", name: "Inzetten en uitbetalingen", sym: "◎", color: "#b7791f", defD: 2,
-    desc: "Je ziet een fiche op de Amerikaanse tafel. Kies welke inzet het is en vul de uitbetaling in.",
+    desc: "Je ziet een chip op de Amerikaanse tafel. Kies welke inzet het is en vul de uitbetaling in.",
     dnames: ["Binnen", "Buiten", "Alles"],
     levels: ["Inside bets: straight up t/m six line", "Outside bets: column, dozen en de kansen", "Alle inzetten door elkaar"],
     gen: d => betItem(d)
   },
   {
     id: "plaatsen", name: "Waar ligt het?", sym: "⌖", color: "#2f6fb0", defD: 2,
-    desc: "Een lege tafel zonder nummers. Tik op de plek waar je de fiche legt, bijvoorbeeld 17–20 of 1–3.",
+    desc: "Een lege tafel zonder nummers. Tik op de plek waar je de chip legt, bijvoorbeeld 17–20 of 1–3.",
     dnames: ["Nummers", "Combinaties", "Alles"],
     levels: ["Losse nummers, ook 0 en 00", "Split, street, corner, six line en top line", "Nummers en combinaties door elkaar"],
     gen: d => plekItem(d)
   },
   {
     id: "volgorde", name: "Uitbetalingsvolgorde", sym: "123", color: "#7048e8", defD: 1,
-    desc: "Gekleurde fiches rond het winnende nummer, met de cilinder boven en de dealer links. Vul per kleur in als hoeveelste hij wordt uitbetaald en hoeveel stukken hij krijgt.",
+    desc: "Gekleurde chips rond het winnende nummer, met de cilinder boven en de dealer links. Vul per kleur in als hoeveelste hij wordt uitbetaald en hoeveel stukken hij krijgt.",
     dnames: ["2 kleuren", "3 kleuren", "3–5 kleuren"],
-    levels: ["2 kleuren, 3 fiches van 1 stuk", "3 kleuren, 4–5 fiches tot 2 stukken", "3–5 kleuren, 5–8 fiches tot 3 stukken"],
+    levels: ["2 kleuren, 3 chips van 1 stuk", "3 kleuren, 4–5 chips tot 2 stukken", "3–5 kleuren, 5–8 chips tot 3 stukken"],
     gen: d => volgordeItem(d)
   },
   {
     id: "pictures", name: "Picture bets", sym: "◉", color: "#c2255c", defD: 2,
-    desc: "De picture bets uit bijlage 5. Herken het patroon van fiches (1 stuk per fiche) en vul de uitbetaling in.",
-    dnames: ["2 fiches", "3 fiches", "Alles"],
-    levels: ["Pictures met 2 fiches", "Pictures met 3 fiches", "Alle 14 pictures door elkaar"],
+    desc: "De picture bets uit bijlage 5. Herken het patroon van chips (1 stuk per chip) en vul de uitbetaling in.",
+    dnames: ["2 chips", "3 chips", "Alles"],
+    levels: ["Pictures met 2 chips", "Pictures met 3 chips", "Alle 14 pictures door elkaar"],
     gen: d => pictureItem(d)
+  },
+  {
+    id: "groot", name: "Grote uitbetaling", sym: "Σ", color: "#e8590c", defD: 1,
+    desc: "Eén speler heeft chips op alle inzetten rond het winnende nummer, overal een ander aantal. Reken uit hoeveel stukken hij krijgt.",
+    dnames: ["1–3 chips", "1–5 chips", "1–10 chips"],
+    levels: ["Op elke inzet 1 tot 3 chips", "Op elke inzet 1 tot 5 chips", "Op elke inzet 1 tot 10 chips"],
+    gen: d => grootItem(d)
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,

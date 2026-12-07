@@ -1,4 +1,4 @@
-// Amerikaanse roulette: kleuren, inzetsoorten en een tekening van de tafel met een fiche.
+// Amerikaanse roulette: kleuren, inzetsoorten en een tekening van de tafel met een chip.
 
 const R = Math.random;
 const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -121,7 +121,7 @@ export function randomBet(d) {
 /* ---------- tekening ---------- */
 const NUM_RED = "#c62828", NUM_BLACK = "#1d1f21", FELT = "#1f6b45", LINE = "#e9f3ee";
 export function tableSVG(chip) {
-  let s = `<svg class="rt" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Amerikaanse roulettetafel met een fiche">`;
+  let s = `<svg class="rt" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Amerikaanse roulettetafel met een chip">`;
   s += `<rect x="0" y="0" width="${VW}" height="${VH}" rx="8" fill="${FELT}"/>`;
   const txt = (x, y, t, size = 11, fill = "#fff") => `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central">${t}</text>`;
   const box = (x, y, w, h, fill = "none") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${LINE}" stroke-width="1"/>`;
@@ -152,7 +152,7 @@ export function tableSVG(chip) {
   const thick = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${LINE}" stroke-width="3" stroke-linecap="square"/>`;
   s += thick(X(4), T, X(4), GRID_B + DH) + thick(X(8), T, X(8), GRID_B + DH);
   s += thick(GX, GRID_B, X(12), GRID_B) + thick(X(12), T, X(12), GRID_B);
-  // fiche
+  // chip
   if (chip) {
     s += `<g><circle cx="${chip.x}" cy="${chip.y}" r="8.5" fill="#f4c84a" stroke="#6b4a0d" stroke-width="1.4"/>`;
     s += `<circle cx="${chip.x}" cy="${chip.y}" r="5.6" fill="none" stroke="#6b4a0d" stroke-width="1" stroke-dasharray="2 2"/></g>`;

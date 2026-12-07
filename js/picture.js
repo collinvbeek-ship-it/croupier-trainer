@@ -1,4 +1,4 @@
-// Picture bets (bijlage 5): vaste combinaties van fiches van 1 stuk rond één nummer.
+// Picture bets (bijlage 5): vaste combinaties van chips van 1 stuk rond één nummer.
 // Bord zoals op het blaadje: nul links, dikke lijn met de dozens erboven, geen nummers.
 
 const R = Math.random;
@@ -88,7 +88,7 @@ export function pictureSVG(pic) {
   if (cmax === 11) s += line(X(12), 0, X(12), Y(3));
   for (let r = 1; r <= 3; r++) s += line(x0 + (cmin === 0 ? ZW : 0), Y(r), x1, Y(r));
   s += line(x0, 0, x1, 0, 4.5);                       // dikke lijn
-  // fiches
+  // chips
   for (const b of pic.bets) {
     s += `<g><circle cx="${b.x}" cy="${b.y}" r="11" fill="#f4c84a" stroke="#6b4a0d" stroke-width="1.6"/>`;
     s += `<circle cx="${b.x}" cy="${b.y}" r="7" fill="none" stroke="#6b4a0d" stroke-width="1.1" stroke-dasharray="2.4 2.2"/></g>`;

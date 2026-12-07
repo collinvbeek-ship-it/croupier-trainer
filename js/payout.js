@@ -1,5 +1,5 @@
 // Uitbetalingsvolgorde: bord zoals in het lesboek (0 boven, streets/six lines op de dikke lijn rechts,
-// dozens en kansen rechts daarvan). Gekleurde fiches van verschillende spelers rond het winnende nummer.
+// dozens en kansen rechts daarvan). Gekleurde chips van verschillende spelers rond het winnende nummer.
 
 const R = Math.random;
 const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -43,7 +43,7 @@ export const PLAYER_COLORS = [
   { name: "Bruin", c: "#8d5524", ink: "#fff" }, { name: "Turquoise", c: "#15aabf", ink: "#fff" }
 ];
 
-// Niveaus: [aantal kleuren], [aantal inzetten], max stukken per fiche
+// Niveaus: [aantal kleuren], [aantal inzetten], max stukken per chip
 const LEVELS = [{ p: [2, 2], k: [3, 3], st: 1 }, { p: [3, 3], k: [4, 5], st: 2 }, { p: [3, 5], k: [5, 8], st: 3 }];
 
 export function makeRound(d) {
@@ -73,7 +73,7 @@ export function payoutSVG(round) {
   const y1 = rmin === 0 ? 0 : G0 + rmin * H - 2, y2 = rmax === 11 ? GB + CH + 4 : G0 + (rmax + 1) * H + 10;
   // Extra rand: links de dealer, bovenaan de cilinder (aan de kant van de 0).
   const DL = 34, CT = 34, vx = -DL, vy = y1 - CT, vw = VW + DL, vh = y2 - y1 + CT;
-  let s = `<svg class="pay" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Rouletteveld met fiches rond nummer ${n}, cilinder boven, dealer links">`;
+  let s = `<svg class="pay" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Rouletteveld met chips rond nummer ${n}, cilinder boven, dealer links">`;
   s += `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#163f2b"/>`;
   s += `<rect x="0" y="0" width="${VW}" height="${GB + CH + 8}" fill="${FELT}"/>`;
   const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${LINE}" stroke-width="1.4"/>`;
@@ -105,7 +105,7 @@ export function payoutSVG(round) {
   s += `<rect x="${vx}" y="${vy + CT - 4}" width="${DL - 4}" height="${vh - CT + 4}" fill="#0f2f20"/>`;
   s += `<circle cx="${vx + (DL - 4) / 2}" cy="${midY - 58}" r="7" fill="#ffe8a3"/><path d="M${vx + (DL - 4) / 2 - 10},${midY - 38} a10,10 0 0 1 20,0 z" fill="#ffe8a3"/>`;
   s += `<text x="${vx + (DL - 4) / 2}" y="${midY + 10}" fill="#ffe8a3" font-size="14" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 ${vx + (DL - 4) / 2} ${midY + 10})">DEALER</text>`;
-  // fiches
+  // chips
   for (const b of bets) {
     const pl = players[b.player];
     s += `<g><circle cx="${b.x}" cy="${b.y}" r="14" fill="${pl.color}" stroke="#1d1f21" stroke-width="1.6"/>`;

@@ -15,7 +15,7 @@ const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 
 
 export const TYPE_NAMES = { straight: "Straight up", split: "Split", street: "Street", corner: "Corner", six: "Six line", top: "Top line" };
 
-// Alle plekken waar een fiche kan liggen.
+// Alle plekken waar een chip kan liggen.
 const SPOTS = [];
 const add = (type, label, x, y) => SPOTS.push({ id: type + ":" + label, type, label, x, y });
 add("straight", "0", L + 0.75 * W, T + ZH / 2);
