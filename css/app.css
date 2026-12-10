@@ -446,3 +446,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .qbox.tapq .ansrow{display:none}
 .qvis svg.pic{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;border-radius:10px}
 .qbox:has(.qvis:not(:empty)) .fb:empty{min-height:0;margin-top:0;padding:0}
+/* resultaten uitklappen */
+details.results{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+details.results summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;font-size:16px;font-weight:700;color:var(--text)}
+details.results summary::-webkit-details-marker{display:none}
+details.results summary span{flex:1}
+details.results summary small{font-size:13px;font-weight:600;color:var(--muted)}
+details.results summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
+details.results[open] summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}
+details.results .qlist{padding:0 10px 10px}

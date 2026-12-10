@@ -361,11 +361,11 @@ function vResult(res) {
   </div>
   ${res.weak.length ? `<h2>Hier mag je meer op oefenen</h2><div class="weak">${res.weak.map(q => `<span class="chip">${q.t}</span>`).join("")}</div>` : ""}
   ${tablesOnly && wrongItems.length ? `<h2>Fouten</h2><div class="qlist">${wrongItems.map(x => `<div class="qi bad"><span class="qi-m">✕</span><span class="qi-t"><b>${esc(x.t)}</b><small>Jij: ${x.given === null ? "tijd op" : esc(x.given)} · Goed: ${esc(String(x.a))}</small></span></div>`).join("")}</div>` : ""}
-  ${res.items.length && !tablesOnly ? `<h2>Per vraag</h2><div class="qlist">${res.items.map((x, i) => {
+  ${res.items.length && !tablesOnly ? `<details class="results"><summary><span>Resultaten</span><small>${res.items.length} ${res.items.length === 1 ? "vraag" : "vragen"}</small></summary><div class="qlist">${res.items.map((x, i) => {
     const st = x.ok ? "ok" : x.good > 0 ? "half" : "bad", mark = x.ok ? "✓" : x.good > 0 ? "½" : "✕";
     const ans = String(x.a).replace(".", ",").replace("-", "−");
     return `<div class="qi ${st}"><span class="qi-m">${mark}</span><span class="qi-t"><b>${i + 1}. ${esc(x.t)}</b>${x.ok ? "" : `<small>Jij: ${x.given === null ? "tijd op" : esc(x.given)} · Goed: ${esc(ans)}</small>`}</span><span class="qi-s">${fmtS(x.secs)}</span></div>`;
-  }).join("")}</div>` : ""}
+  }).join("")}</div></details>` : ""}
   <div class="foot">
     ${res.retryItems.length ? '<button class="btn" data-act="retry">Oefen mijn fouten</button>' : ""}
     <button class="btn sec" data-act="again">${{ toets: "Zelfde toets opnieuw", oefen: "Verder oefenen", race: "Nog een race" }[res.mode]}</button>

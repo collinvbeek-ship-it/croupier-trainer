@@ -60,7 +60,7 @@ function kleurItem(n) {
   const num = n === "0" || n === "00" ? n : +n, c = colorOf(num);
   return Q("kleuren", n, c, colorHint(num), {
     t: `Kleur van ${n}`, fk: "k" + n, noEq: true,
-    choices: COLORS, ai: COLORS.findIndex(x => x.toLowerCase() === c), answerText: c, choiceStyle: "colors"
+    choices: COLORS, ai: COLORS.findIndex(x => x.toLowerCase() === c), answerText: c.charAt(0).toUpperCase() + c.slice(1), choiceStyle: "colors"
   });
 }
 
