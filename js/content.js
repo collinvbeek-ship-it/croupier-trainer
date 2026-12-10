@@ -173,9 +173,9 @@ export const CATS = [
   },
   {
     id: "pictures", name: "Picture bets", sym: "◉", color: "#c2255c", defD: 2,
-    desc: "De picture bets uit bijlage 5. Herken het patroon van chips (1 stuk per chip) en vul de uitbetaling in.",
-    dnames: ["2 chips", "3 chips", "Alles"],
-    levels: ["Pictures met 2 chips", "Pictures met 3 chips", "Alle 14 pictures door elkaar"],
+    desc: "De picture bets uit bijlage 5 en 6. Herken het patroon van chips (1 stuk per chip) en vul de uitbetaling in.",
+    dnames: ["Bijlage 5", "Bijlage 6", "Alles"],
+    levels: ["De 14 pictures uit bijlage 5", "De 15 pictures uit bijlage 6", "Alle 29 pictures door elkaar"],
     gen: d => pictureItem(d)
   },
   {
