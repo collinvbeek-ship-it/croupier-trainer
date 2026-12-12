@@ -457,3 +457,12 @@ details.results[open] summary::after{transform:rotate(-135deg);margin:4px 4px 0 
 details.results .qlist{padding:0 10px 10px}
 .pad.choice.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pad.choice.duo .cbtn{min-height:84px;font-size:19px}
+/* onderwerpen kiezen bij alles door elkaar */
+.mixlist{display:flex;flex-direction:column;gap:8px}
+.mixopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--text)}
+.mixopt.on{border-color:var(--accent);background:var(--accent-soft)}
+.mixname{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-weight:700;font-size:15px}
+.mixname small{font-size:12px;font-weight:500;color:var(--muted)}
+.mixopt .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--accent);flex:0 0 auto}
+.mixopt.on .chk{border-color:transparent}
+.mixopt .chk svg{width:26px;height:26px}

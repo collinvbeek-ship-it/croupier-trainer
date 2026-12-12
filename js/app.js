@@ -1,6 +1,6 @@
 // Croupier Trainer: schermen, navigatie en acties.
 import { D, save, dayKey, resetProfile, exportData, importData } from "./store.js";
-import { CATS, CAT, DIFFS, TBL, PRESETS } from "./content.js";
+import { CATS, CAT, DIFFS, TBL, PRESETS, MIXABLE } from "./content.js";
 import { tableStars, tableDiff, catStars, catDiff, totalStars } from "./game.js";
 import { initQuiz, startQuiz } from "./quiz.js";
 import { sfx, toast } from "./fx.js";
@@ -42,8 +42,12 @@ function render() {
 /* ================= start ================= */
 const dn = (C, d) => (C.dnames || DIFFS)[d];
 
+// Onderwerpen die meedoen bij "Alles door elkaar" (standaard alle).
+const mixSel = () => (D.sel.mix ?? MIXABLE).filter(id => MIXABLE.includes(id));
+
 function catSub(C) {
   const d = catDiff(C.id);
+  if (C.id === "mix") return `<small>${mixSel().length} van ${MIXABLE.length} onderwerpen</small>`;
   if (isTables(C)) {
     const T = TBL[d], n = T.list.filter(t => tableStars(C.id, t, d) > 0).length;
     return `<small>${C.levels[d]}</small><small>${n} van ${T.list.length} tafels met ster</small>`;
@@ -68,6 +72,7 @@ function vHome() {
 /* ================= onderwerp ================= */
 function recordKey(id) {
   const C = CAT[id], d = catDiff(id);
+  if (id === "mix") return `mix|${mixSel().join(",")}`;
   return isTables(C) ? `${id}|${d}|${tablesLabel(D.sel[id] || [])}` : `${id}|${d}`;
 }
 function vCat(id) {
@@ -77,7 +82,7 @@ function vCat(id) {
     const rec = (!isTables(C) || sel.length) && D.records[recordKey(id)];
     info = `Zoveel mogelijk goed in 60 seconden. ${rec ? `Jouw record: ${rec.n}.` : "Zet je eerste record neer."}`;
   } else if (D.mode === "oefen") info = "Oefen zo lang je wilt. Foute vragen komen een paar vragen later terug.";
-  else info = isTables(C) ? "Kies hieronder de tafels voor je toets." : "60% goed is 1 ster, 85% is 2 sterren, alles goed is 3 sterren.";
+  else info = id === "mix" ? "Een toets met vragen uit de onderwerpen die je hieronder kiest." : isTables(C) ? "Kies hieronder de tafels voor je toets." : "60% goed is 1 ster, 85% is 2 sterren, alles goed is 3 sterren.";
 
   let tables = "";
   if (isTables(C)) {
@@ -91,23 +96,41 @@ function vCat(id) {
       <div class="row mt12"><button class="btn small sec" data-act="tall">Alles</button><button class="btn small sec" data-act="tweak">Lastigste</button><button class="btn small ghost" data-act="tnone">Wissen</button></div>
       <div class="legend"><span>${starsHtml(3)} beheersing</span><span><i></i>lastige tafel</span></div><p class="muted small mt8">1 ster: de helft goed. 2 sterren: alle sommen goed. 3 sterren: alles goed en gemiddeld binnen 5 seconden.</p></div>`;
   }
-  const n = sel.length, verb = { toets: "Start toets", oefen: "Start oefenen", race: "Start race" }[D.mode];
-  const disabled = isTables(C) && !n;
+  const isMix = id === "mix", ms = isMix ? mixSel() : [];
+  if (isMix) {
+    tables = `<h2>Kies onderwerpen</h2><p class="sub small" style="margin-top:-4px">Tik de onderwerpen aan die je door elkaar wilt oefenen. Elk onderwerp gebruikt zijn eigen niveau.</p>
+      <div class="mixlist">${MIXABLE.map(m => { const M = CAT[m], on = ms.includes(m);
+        return `<button class="mixopt ${on ? "on" : ""}" data-act="mixt" data-id="${m}" style="--c:${M.color}"><span class="cat-ic xs ${M.sym.length > 2 ? "long" : ""}">${M.sym}</span><span class="mixname">${M.name}<small>${M.levels[catDiff(m)]}</small></span><span class="chk">${on ? ICON.check : ""}</span></button>`; }).join("")}</div>
+      <div class="row mt12"><button class="btn small sec" data-act="mixall">Alles</button><button class="btn small ghost" data-act="mixnone">Wissen</button></div>`;
+  }
+  const n = isMix ? ms.length : sel.length, verb = { toets: "Start toets", oefen: "Start oefenen", race: "Start race" }[D.mode];
+  const disabled = (isTables(C) || isMix) && !n;
+  const what = isMix ? ` (${n} ${n === 1 ? "onderwerp" : "onderwerpen"})` : isTables(C) ? ` (${n} ${n === 1 ? "tafel" : "tafels"})` : "";
   return `
   <header class="hdr"><div class="title">${backBtn("home")}<h1>${C.name}</h1></div></header>
   <div class="cat-hero" style="--c:${C.color}"><span class="cat-ic big ${C.sym.length > 2 ? "long" : ""}">${C.sym}</span><p>${C.desc}</p></div>
-  <h2>Niveau</h2>
+  ${isMix ? "" : `<h2>Niveau</h2>
   ${seg("cdiff", (C.dnames || DIFFS).map((l, i) => [i, l]), d, `data-id="${id}"`)}
-  <p class="sub small">${C.levels[d]}</p>
+  <p class="sub small">${C.levels[d]}</p>`}
   <h2>Hoe wil je oefenen?</h2>
   ${seg("mode", [["toets", "Toets"], ["oefen", "Oefenen"], ["race", "Race"]], D.mode)}
   ${D.mode === "toets" ? `<div class="row mt10"><span class="muted small">Aantal vragen</span><div style="flex:1">${seg("count", [[10, "10"], [25, "25"], [50, "50"]], D.count)}</div></div>` : ""}
   <p class="sub small">${info}</p>
   ${tables}
-  <div class="foot"><button class="btn" data-act="start" data-id="${id}" ${disabled ? "disabled" : ""}>${disabled ? "Kies een of meer tafels" : verb + (isTables(C) ? ` (${n} ${n === 1 ? "tafel" : "tafels"})` : "")}</button></div>`;
+  <div class="foot"><button class="btn" data-act="start" data-id="${id}" ${disabled ? "disabled" : ""}>${disabled ? (isMix ? "Kies een of meer onderwerpen" : "Kies een of meer tafels") : verb + what}</button></div>`;
 }
 
 function startCat(id) {
+  if (id === "mix") {
+    // Eén deel per gekozen onderwerp, elk op zijn eigen niveau; de vragen komen willekeurig door elkaar.
+    const parts = mixSel().map(m => {
+      const md = catDiff(m), own = (D.sel[m] || []).filter(t => isTables(CAT[m]) && TBL[md].list.includes(t));
+      return { cat: m, d: md, tables: isTables(CAT[m]) ? (own.length ? own : TBL[md].list.slice()) : undefined };
+    });
+    if (!parts.length) return;
+    return startQuiz({ kind: "cat", title: CAT.mix.name, mode: D.mode, count: D.count, parts, recordKey: recordKey("mix"),
+      recordLabel: `Alles door elkaar · ${parts.map(p => CAT[p.cat].name).join(", ")}`, bestKey: null });
+  }
   const C = CAT[id], d = catDiff(id), tables = isTables(C) ? (D.sel[id] || []).slice() : undefined;
   const label = `${C.name} · ${dn(C, d)}${isTables(C) ? " · tafels " + tablesLabel(tables) : ""}`;
   startQuiz({ kind: "cat", title: C.name, mode: D.mode, count: D.count, parts: [{ cat: id, d, tables }], recordKey: recordKey(id), recordLabel: label, bestKey: isTables(C) ? null : `${id}|${d}` });
@@ -395,6 +418,13 @@ const ACT = {
   },
   tall: () => { D.sel[state.arg] = TBL[catDiff(state.arg)].list.slice(); save(); render(); },
   tnone: () => { D.sel[state.arg] = []; save(); render(); },
+  mixt: el => {
+    const m = el.dataset.id, cur = mixSel();
+    D.sel.mix = cur.includes(m) ? cur.filter(x => x !== m) : MIXABLE.filter(x => x === m || cur.includes(x));
+    save(); render();
+  },
+  mixall: () => { D.sel.mix = MIXABLE.slice(); save(); render(); },
+  mixnone: () => { D.sel.mix = []; save(); render(); },
   tweak: () => {
     const id = state.arg, d = catDiff(id);
     const list = TBL[d].list.map(t => [t, tableDiff(id, t, d)]).filter(x => x[1] !== null && x[1] >= 1.6);

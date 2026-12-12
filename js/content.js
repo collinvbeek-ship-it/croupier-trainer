@@ -217,7 +217,7 @@ export const CATS = [
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,
-    desc: "Vragen uit alle onderwerpen door elkaar. Nieuwe onderwerpen komen er vanzelf bij.",
+    desc: "Vragen uit de onderwerpen die jij kiest, door elkaar. Nieuwe onderwerpen komen er vanzelf bij.",
     levels: ["Makkelijk", "Gemiddeld", "Moeilijk"],
     gen(d) { return CAT[pick(MIXABLE)].gen(d); }
   }
