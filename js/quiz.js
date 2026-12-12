@@ -22,7 +22,8 @@ export function initQuiz(cb) {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
     e.preventDefault();
-    if (b.dataset.c !== undefined) choose(+b.dataset.c); else press(b.dataset.k);
+    // Alleen knoppen van het toetsenbord of de keuzes; andere knoppen (zoals "Controleer") hebben hun eigen actie.
+    if (b.dataset.c !== undefined) choose(+b.dataset.c); else if (b.dataset.k) press(b.dataset.k);
   });
   $("fb").addEventListener("pointerdown", () => { if (S && S.locked && !S.lastOk) press("ok"); });
   document.addEventListener("keydown", e => {
@@ -267,7 +268,7 @@ function showCombo() {
 }
 
 function press(k) {
-  if (!S || S.done) return;
+  if (!S || S.done || k == null) return;
   if (S.locked) {
     if (!S.pending) return;
     if (!S.lastOk) { if (performance.now() - S.lockedAt > 500) safeNext(); return; }
