@@ -102,6 +102,29 @@ function volgordeItem(d) {
   });
 }
 
+/* ---------- burenprint (roulette met 00) ---------- */
+const SERIES = [
+  { name: "Kleine serie", nums: ["00", 5, 8, 10, 11, 13, 16, 23, 24, 27, 30, 33, 36], kansen: ["00", "5–8", "10–11", "13–16", "23–24", "27–30", "33–36"] },
+  { name: "Grote serie", nums: [0, 2, 3, 4, 7, 12, 15, 18, 19, 21, 22, 25, 26, 28, 29, 32, 35], kansen: ["0–2–3", "4–7", "12–15", "18–21", "19–22", "25–29", "32–35"] }
+];
+const SERIE_NAMES = SERIES.map(x => x.name);
+const serieHint = i => `${SERIES[i].name}: ${SERIES[i].kansen.map(k => `<span style="white-space:nowrap">${k}</span>`).join(", ")}.`;
+function serieItem(label, i, kind) {
+  return Q("buren", String(label), SERIE_NAMES[i], serieHint(i), {
+    t: `${kind === "kans" ? "Kans" : "Getal"} ${label}`, fk: "bp:" + kind + ":" + label, noEq: true,
+    choices: SERIE_NAMES, ai: i, answerText: SERIE_NAMES[i], choiceStyle: "duo"
+  });
+}
+// Niveau 0: losse getallen, 1: kansen, 2: alles. "00" staat bij beide, dus alleen één keer als kans.
+function serieItems(d) {
+  const out = [];
+  SERIES.forEach((x, i) => {
+    if (d !== 1) x.nums.forEach(n => { if (!(d === 2 && n === "00")) out.push(serieItem(n, i, "getal")); });
+    if (d !== 0) x.kansen.forEach(k => out.push(serieItem(k, i, "kans")));
+  });
+  return out;
+}
+
 /* ---------- picture bets ---------- */
 function pictureItem(d) {
   const pic = makePicture(d);
@@ -184,6 +207,13 @@ export const CATS = [
     dnames: ["1–3 chips", "1–5 chips", "1–10 chips"],
     levels: ["Op elke inzet 1 tot 3 chips", "Op elke inzet 1 tot 5 chips", "Op elke inzet 1 tot 10 chips"],
     gen: d => grootItem(d)
+  },
+  {
+    id: "buren", name: "Burenprint", sym: "◐", color: "#0b7285", defD: 2,
+    desc: "Roulette met 00. Je ziet een getal of kans en tikt aan of die bij de kleine of de grote serie hoort.",
+    dnames: ["Getallen", "Kansen", "Alles"],
+    levels: ["Losse getallen, zoals 8 of 25", "Kansen, zoals 5–8 of 25–29", "Getallen en kansen door elkaar"],
+    items: d => serieItems(d), gen: d => { const it = serieItems(d); return it[Math.floor(Math.random() * it.length)]; }
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,

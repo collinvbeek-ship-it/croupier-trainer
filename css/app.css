@@ -455,3 +455,5 @@ details.results summary small{font-size:13px;font-weight:600;color:var(--muted)}
 details.results summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
 details.results[open] summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}
 details.results .qlist{padding:0 10px 10px}
+.pad.choice.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pad.choice.duo .cbtn{min-height:84px;font-size:19px}
