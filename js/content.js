@@ -172,10 +172,10 @@ export const CATS = [
     gen: d => volgordeItem(d)
   },
   {
-    id: "pictures", name: "Picture bets", sym: "◉", color: "#c2255c", defD: 2,
-    desc: "De picture bets uit bijlage 5 en 6. Herken het patroon van chips (1 stuk per chip) en vul de uitbetaling in.",
-    dnames: ["Bijlage 5", "Bijlage 6", "Alles"],
-    levels: ["De 14 pictures uit bijlage 5", "De 15 pictures uit bijlage 6", "Alle 29 pictures door elkaar"],
+    id: "pictures", name: "Picture bets", sym: "◉", color: "#c2255c", defD: 3,
+    desc: "De picture bets uit bijlage 5, 6 en 7. Herken het patroon van chips (1 stuk per chip) en vul de uitbetaling in.",
+    dnames: ["Bijlage 5", "Bijlage 6", "Bijlage 7", "Alles"],
+    levels: ["De 14 pictures uit bijlage 5", "De 15 pictures uit bijlage 6", "De 19 pictures uit bijlage 7, veel met de 0", "Alle 48 pictures door elkaar"],
     gen: d => pictureItem(d)
   },
   {
