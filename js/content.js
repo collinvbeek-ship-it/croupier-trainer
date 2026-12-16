@@ -105,7 +105,8 @@ function volgordeItem(d) {
 /* ---------- burenprint (roulette met 00) ---------- */
 const SERIES = [
   { name: "Kleine serie", nums: ["00", 5, 8, 10, 11, 13, 16, 23, 24, 27, 30, 33, 36], kansen: ["00", "5–8", "10–11", "13–16", "23–24", "27–30", "33–36"] },
-  { name: "Grote serie", nums: [0, 2, 3, 4, 7, 12, 15, 18, 19, 21, 22, 25, 26, 28, 29, 32, 35], kansen: ["0–2–3", "4–7", "12–15", "18–21", "19–22", "25–29", "32–35"] }
+  { name: "Grote serie", nums: [0, 2, 3, 4, 7, 12, 15, 18, 19, 21, 22, 25, 26, 28, 29, 32, 35], kansen: ["0–2–3", "4–7", "12–15", "18–21", "19–22", "25–29", "32–35"] },
+  { name: "Orphelins", nums: [1, 6, 9, 14, 17, 20, 31, 34], kansen: ["1", "6–9", "14–17", "17–20", "31–34"] }
 ];
 const SERIE_NAMES = SERIES.map(x => x.name);
 const serieHint = i => `${SERIES[i].name}: ${SERIES[i].kansen.map(k => `<span style="white-space:nowrap">${k}</span>`).join(", ")}.`;
@@ -115,11 +116,11 @@ function serieItem(label, i, kind) {
     choices: SERIE_NAMES, ai: i, answerText: SERIE_NAMES[i], choiceStyle: "duo"
   });
 }
-// Niveau 0: losse getallen, 1: kansen, 2: alles. "00" staat bij beide, dus alleen één keer als kans.
+// Niveau 0: losse getallen, 1: kansen, 2: alles. Een getal dat ook een kans is (00, 1) komt bij Alles maar één keer.
 function serieItems(d) {
   const out = [];
   SERIES.forEach((x, i) => {
-    if (d !== 1) x.nums.forEach(n => { if (!(d === 2 && n === "00")) out.push(serieItem(n, i, "getal")); });
+    if (d !== 1) x.nums.forEach(n => { if (!(d === 2 && x.kansen.includes(String(n)))) out.push(serieItem(n, i, "getal")); });
     if (d !== 0) x.kansen.forEach(k => out.push(serieItem(k, i, "kans")));
   });
   return out;
@@ -210,7 +211,7 @@ export const CATS = [
   },
   {
     id: "buren", name: "Burenprint", sym: "◐", color: "#0b7285", defD: 2,
-    desc: "Roulette met 00. Je ziet een getal of kans en tikt aan of die bij de kleine of de grote serie hoort.",
+    desc: "Roulette met 00. Je ziet een getal of kans en tikt aan of die bij de kleine serie, de grote serie of de orphelins hoort.",
     dnames: ["Getallen", "Kansen", "Alles"],
     levels: ["Losse getallen, zoals 8 of 25", "Kansen, zoals 5–8 of 25–29", "Getallen en kansen door elkaar"],
     items: d => serieItems(d), gen: d => { const it = serieItems(d); return it[Math.floor(Math.random() * it.length)]; }

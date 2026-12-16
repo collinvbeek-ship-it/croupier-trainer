@@ -466,3 +466,5 @@ details.results .qlist{padding:0 10px 10px}
 .mixopt .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--accent);flex:0 0 auto}
 .mixopt.on .chk{border-color:transparent}
 .mixopt .chk svg{width:26px;height:26px}
+.pad.choice.duo.c3x{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pad.choice.duo.c3x .cbtn{font-size:17px;min-height:78px}
