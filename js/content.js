@@ -178,14 +178,15 @@ function doortellen(from, to) {
   return { steps, rest, how };
 }
 function combiItem(d) {
-  const kinds = d === 0 ? ["plaque", "plaqueterug"] : d === 1 ? ["sit1", "sit2"] : ["plaque", "plaqueterug", "sit1", "sit2"];
+  const kinds = d === 0 ? ["plaque"] : d === 1 ? ["sit1", "sit2"] : ["plaque", "sit1", "sit2"];
   const kind = pick(kinds);
   if (kind === "plaque" || kind === "plaqueterug") {
     const P = pick(PLAQUES), v = pick(PLAQUE_CHIPS), n = P / v;
     if (kind === "plaque")
       return Q("combi", `Plaque ${nl(P)} à ${nl(v)}`, n, `${nl(P)} : ${nl(v)} = ${nl(n)} chips.`, {
-        t: `Plaque ${nl(P)} in chips à ${nl(v)}`, noEq: true, visual: box(`Plaque van <b>${nl(P)}</b>`),
-        steps: [{ kind: "num", name: "chips", label: `Hoeveel chips à ${nl(v)}?`, unit: "chips", a: n }], answerText: `${nl(n)} chips` });
+        t: `Plaque ${nl(P)}, chipwaarde ${nl(v)}`, noEq: true,
+        visual: box(`De plaquewaarde is <b>${nl(P)}</b>.<br>Met de chipwaarde <b>${nl(v)}</b> is dat …`),
+        steps: [{ kind: "num", name: "chips", label: "Hoeveel chips?", unit: "chips", a: n }], answerText: `${nl(n)} chips` });
     return Q("combi", `Plaque ${nl(P)}: ${nl(n)} chips`, v, `${nl(P)} : ${nl(n)} = ${nl(v)}.`, {
       t: `${nl(n)} chips in plaque ${nl(P)}`, noEq: true, visual: box(`<b>${nl(n)}</b> chips in een plaque van <b>${nl(P)}</b>`),
       steps: [{ kind: "num", name: "chipwaarde", label: "Welke chipwaarde?", unit: "euro", a: v }], answerText: nl(v) });
@@ -353,7 +354,7 @@ export const CATS = [
     id: "combi", name: "Combinatiebetalingen", sym: "▣", color: "#5f3dc4", defD: 2, keys: [","],
     desc: "Betalen met kleurenchips en waardechips (cursusblok 11) en het aantal chips in een plaque (bijlage 11).",
     dnames: ["Plaques", "Betalingen", "Alles"],
-    levels: ["Aantal chips in een plaque, en omgekeerd", "Situatie 1 en 2: de betaling samenstellen", "Alles door elkaar"],
+    levels: ["Plaquewaarde en chipwaarde: hoeveel chips", "Situatie 1 en 2: de betaling samenstellen", "Alles door elkaar"],
     gen: d => combiItem(d)
   },
   {
