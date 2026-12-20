@@ -166,6 +166,68 @@ function wisselItem(d) {
     steps: [{ kind: "choice", style: "list", name: "annoncering", label: "Wat annonceer je?", choices: opts, a: opts.indexOf(good) }], answerText: good });
 }
 
+/* ---------- combinatiebetalingen (kleurenchips en waardechips) ---------- */
+const nl = n => n.toLocaleString("nl-NL");                       // 1000 -> "1.000", 2.5 -> "2,5"
+const PLAQUES = [1000, 5000, 10000], PLAQUE_CHIPS = [2.5, 5, 10, 20, 50, 100];
+// Doortellen met stacks vanaf een beginwaarde: "140-160-180", en hoe de rest gevormd wordt.
+function doortellen(from, to) {
+  const steps = [];
+  for (let c = from + 20; c <= to; c += 20) steps.push(c);
+  const rest = to - (steps.length ? steps[steps.length - 1] : from);
+  const how = rest >= 14 ? "sliding off" : rest >= 5 ? "cutting" : "losse chips";
+  return { steps, rest, how };
+}
+function combiItem(d) {
+  const kinds = d === 0 ? ["plaque", "plaqueterug"] : d === 1 ? ["sit1", "sit2"] : ["plaque", "plaqueterug", "sit1", "sit2"];
+  const kind = pick(kinds);
+  if (kind === "plaque" || kind === "plaqueterug") {
+    const P = pick(PLAQUES), v = pick(PLAQUE_CHIPS), n = P / v;
+    if (kind === "plaque")
+      return Q("combi", `Plaque ${nl(P)} à ${nl(v)}`, n, `${nl(P)} : ${nl(v)} = ${nl(n)} chips.`, {
+        t: `Plaque ${nl(P)} in chips à ${nl(v)}`, noEq: true, visual: box(`Plaque van <b>${nl(P)}</b>`),
+        steps: [{ kind: "num", name: "chips", label: `Hoeveel chips à ${nl(v)}?`, unit: "chips", a: n }], answerText: `${nl(n)} chips` });
+    return Q("combi", `Plaque ${nl(P)}: ${nl(n)} chips`, v, `${nl(P)} : ${nl(n)} = ${nl(v)}.`, {
+      t: `${nl(n)} chips in plaque ${nl(P)}`, noEq: true, visual: box(`<b>${nl(n)}</b> chips in een plaque van <b>${nl(P)}</b>`),
+      steps: [{ kind: "num", name: "chipwaarde", label: "Welke chipwaarde?", unit: "euro", a: v }], answerText: nl(v) });
+  }
+  if (kind === "sit1") {
+    // De gast vraagt k waardechips van 100. Vertaal naar stuks, tel met stacks door, de rest los.
+    const v = pick([2.5, 5, 10, 20]), per = 100 / v, k = ri(1, 6), wst = k * per, kleur = ri(21, 99), T = wst + kleur;
+    const dt = doortellen(wst, T), stacks = dt.steps.length;
+    const hint = `1 chip van 100 = ${per} stuks. ${k} × ${per} = ${wst} stuks.${stacks ? ` Tel met stacks door: ${dt.steps.join("-")}.` : ""} De overige ${dt.rest} stuks: ${dt.how}.`;
+    return Q("combi", `${T} à ${nl(v)}, ${k} van 100`, T, hint, {
+      t: `${T} stukken à ${nl(v)}, gast vraagt ${k} van 100`, noEq: true,
+      visual: box(`Te betalen <b>${T}</b> stukken à ${nl(v)}.<br>De gast vraagt <b>${k} van 100</b>.`),
+      steps: [
+        { kind: "num", name: "stuks in waardechips", label: `Hoeveel stukken zijn ${k} van 100?`, unit: "stukken", a: wst },
+        { kind: "num", name: "stacks", label: "Hoeveel hele stacks tel je door?", unit: "stacks", a: stacks },
+        { kind: "num", name: "losse chips", label: "Hoeveel losse chips blijven over?", unit: "chips", a: dt.rest }
+      ],
+      answerText: `${wst} stuks in waardechips, ${stacks} ${stacks === 1 ? "stack" : "stacks"} en ${dt.rest} losse chips` });
+  }
+  // sit2: de CR bepaalt zelf. s stacks kleur plus losse chips tot een veelvoud van 20, rest in plaques van 1.000 en waardechips van 100.
+  let v, s, L, p, h, R;
+  for (;;) {
+    v = pick([5, 10, 20]); s = ri(2, 6); L = ri(1, 19); p = ri(0, 2); h = ri(1, 9);
+    const value = p * 1000 + h * 100;
+    if (value % v) continue;
+    R = value / v;
+    if (R % 20 === 0) break;
+  }
+  const kleur = s * 20 + L, T = kleur + R, perP = 1000 / v, per100 = 100 / v;
+  const hint = `Pak ${s} stacks = ${s * 20} stukken. Leg ${L} stuks op: samen ${kleur} stukken. Blijft te betalen ${R} stuks. In 1 plaque zitten ${perP} stuks, in 1 waardechip van 100 zitten ${per100} stuks.` +
+    ` Betaling: ${p ? `${p} ${p === 1 ? "plaque" : "plaques"} plus ` : ""}${R - p * perP} : ${per100} = ${h} van 100.`;
+  return Q("combi", `${T} à ${v}, ${s} stacks`, T, hint, {
+    t: `${T} stukken à ${v}, gast wil ${s} stacks`, noEq: true,
+    visual: box(`<b>${T}</b> stukken à ${v} te betalen.<br>De gast wil ongeveer <b>${s} stacks</b> kleur.`),
+    steps: [
+      { kind: "num", name: "stukken kleur", label: "Hoeveel stukken kleur leg je neer?", unit: "stukken", a: kleur },
+      { kind: "num", name: "plaques", label: "Hoeveel plaques van 1.000?", unit: "plaques", a: p },
+      { kind: "num", name: "waardechips", label: "Hoeveel waardechips van 100?", unit: "chips", a: h }
+    ],
+    answerText: `${p ? `${p} ${p === 1 ? "plaque" : "plaques"}, ` : "geen plaque, "}${h} van 100 en ${kleur} stukken` });
+}
+
 /* ---------- burenprint (roulette met 00) ---------- */
 const SERIES = [
   { name: "Kleine serie", nums: ["00", 5, 8, 10, 11, 13, 16, 23, 24, 27, 30, 33, 36], kansen: ["00", "5–8", "10–11", "13–16", "23–24", "27–30", "33–36"] },
@@ -286,6 +348,13 @@ export const CATS = [
     dnames: ["Stackwaardes", "Wissels", "Alles"],
     levels: ["Wat is een stack waard, en omgekeerd", "Stacks tellen, annonceren, cutting of sliding off, controle", "Alles door elkaar"],
     gen: d => wisselItem(d)
+  },
+  {
+    id: "combi", name: "Combinatiebetalingen", sym: "▣", color: "#5f3dc4", defD: 2, keys: [","],
+    desc: "Betalen met kleurenchips en waardechips (cursusblok 11) en het aantal chips in een plaque (bijlage 11).",
+    dnames: ["Plaques", "Betalingen", "Alles"],
+    levels: ["Aantal chips in een plaque, en omgekeerd", "Situatie 1 en 2: de betaling samenstellen", "Alles door elkaar"],
+    gen: d => combiItem(d)
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,
