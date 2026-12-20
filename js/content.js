@@ -7,6 +7,7 @@ import { makePicture, pictureSVG, breakdown } from "./picture.js";
 const R = Math.random;
 export const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
 export const pick = arr => arr[Math.floor(R() * arr.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const range = n => Array.from({ length: n }, (_, i) => i + 1);
 
 // Getal in Nederlandse notatie: komma als decimaalteken, echt minteken.
@@ -100,6 +101,68 @@ function volgordeItem(d) {
         detail: p.bets.map(b => `${b.count}× ${TYPE_NL[b.type].toLowerCase()} ${b.label} = ${b.count * PAYS[b.type]}`).join(", ") })) }],
     answerText: sorted.map(p => `${p.order}. ${p.name} ${p.pay}`).join(" · ")
   });
+}
+
+/* ---------- wissels ---------- */
+// Eén stack = 20 kleurenchips. Losse chips: 5 t/m 13 via cutting, 14 t/m 19 via sliding off.
+const CHIP_VALUES = [1, 2, 5, 10, 20, 25, 50, 100];
+const eur = n => `€ ${n}`;
+const box = html => `<div class="wprompt">${html}</div>`;
+// Annoncering zoals in het boek: per stack 20 erbij, daarna losse chips in vijftallen (cutting), dan de rest.
+function annonce(chips, v) {
+  const out = [];
+  let c = 0;
+  while (c + 20 <= chips) { c += 20; out.push(c); }
+  while (chips - c >= 5) { c += 5; out.push(c); }
+  if (chips > c) out.push(chips);
+  return `${out.join(", ")} à ${v} maakt ${eur(chips * v)}, voor ${eur(chips * v)}`;
+}
+function wisselItem(d) {
+  const kinds = d === 0 ? ["waarde", "waarde", "terug"] : d === 1 ? ["tellen", "annonce", "annonce", "methode", "controle"] : ["waarde", "terug", "tellen", "annonce", "methode", "controle"];
+  const kind = pick(kinds), v = pick(CHIP_VALUES);
+  if (kind === "waarde")
+    return Q("wissels", `Stack à ${v}`, 20 * v, `Een stack is 20 chips: 20 × ${v} = ${20 * v}.`, {
+      t: `Stack à ${v}`, noEq: true, steps: [{ kind: "num", name: "waarde", label: `Een stack à ${v} is … waard`, unit: "euro", a: 20 * v }], answerText: eur(20 * v) });
+  if (kind === "terug")
+    return Q("wissels", `Stack van ${eur(20 * v)}`, v, `${20 * v} : 20 = ${v}.`, {
+      t: `Stack van ${eur(20 * v)}`, noEq: true, visual: box(`Een stack is <b>${eur(20 * v)}</b> waard`),
+      steps: [{ kind: "num", name: "chipwaarde", label: "Wat is één chip waard?", unit: "euro", a: v }], answerText: eur(v) });
+  if (kind === "methode") {
+    const n = ri(5, 19), cut = n <= 13, opts = ["Cutting", "Sliding off"];
+    return Q("wissels", `${n} losse chips`, opts[cut ? 0 : 1], "5 t/m 13 losse chips: cutting. 14 t/m 19 losse chips: sliding off.", {
+      t: `${n} losse chips`, noEq: true, visual: box(`<b>${n}</b> losse kleurenchips vormen`),
+      steps: [{ kind: "choice", style: "duo", name: "methode", label: "Hoe vorm je ze?", choices: opts, a: cut ? 0 : 1 }], answerText: opts[cut ? 0 : 1] });
+  }
+  if (kind === "controle") {
+    const yes = v >= 20, opts = ["Ja", "Nee"];
+    return Q("wissels", `Stack à ${v}`, opts[yes ? 0 : 1], "Een stack met kleurenchips van € 20 of meer per chip wordt op aantal gecontroleerd (4 fracties van 5 chips of checkstack).", {
+      t: `Controle stack à ${v}`, noEq: true, visual: box(`Je wisselt een stack à <b>${v}</b>`),
+      steps: [{ kind: "choice", style: "duo", name: "controle", label: "Controleer je de stack op aantal?", choices: opts, a: yes ? 0 : 1 }], answerText: opts[yes ? 0 : 1] });
+  }
+  // tellen en annonce: een bedrag dat in chips van v uitkomt
+  const wv = pick([5, 10, 20, 25].filter(x => x !== 25 || kind !== "annonce"));
+  let chips;
+  if (kind === "annonce") { const st = ri(1, 3), loose = pick([0, 5, 6, 7, 8, 9, 10, 11, 12, 13]); chips = st * 20 + loose; }
+  else chips = ri(21, 79);
+  const amount = chips * wv, prompt = box(`<b>${eur(amount)}</b> wisselen in kleurenchips van ${eur(wv)}`);
+  if (kind === "tellen") {
+    const st = Math.floor(chips / 20), loose = chips % 20;
+    return Q("wissels", `${eur(amount)} à ${wv}`, chips, `${amount} : ${wv} = ${chips} chips = ${st} ${st === 1 ? "stack" : "stacks"} van 20 + ${loose} losse chips.`, {
+      t: `${eur(amount)} in chips van ${wv}`, noEq: true, visual: prompt,
+      steps: [{ kind: "num", name: "stacks", label: "Hoeveel stacks?", unit: "stacks", a: st }, { kind: "num", name: "losse chips", label: "En hoeveel losse chips?", unit: "chips", a: loose }],
+      answerText: `${st} ${st === 1 ? "stack" : "stacks"} en ${loose} losse chips` });
+  }
+  const good = annonce(chips, wv);
+  const wrong = new Set();
+  wrong.add(annonce(chips, wv).replace(/maakt € \d+, voor € \d+/, `maakt ${eur((chips + 5) * wv)}, voor ${eur((chips + 5) * wv)}`));
+  wrong.add(annonce(chips + (chips % 20 ? 1 : 5), wv).replace(/maakt € \d+, voor € \d+/, `maakt ${eur(amount)}, voor ${eur(amount)}`));
+  const other = pick(CHIP_VALUES.filter(x => x !== wv));
+  wrong.add(good.replace(`à ${wv} `, `à ${other} `));
+  wrong.add(annonce(chips - 5 > 20 ? chips - 5 : chips + 10, wv));
+  const opts = shuffle([good, ...[...wrong].filter(x => x !== good).slice(0, 3)]);
+  return Q("wissels", `${eur(amount)} à ${wv}`, good, `${amount} : ${wv} = ${chips} chips. Stacks tel je per 20, losse chips per 5 (cutting).`, {
+    t: `Annoncering ${eur(amount)} à ${wv}`, noEq: true, visual: prompt,
+    steps: [{ kind: "choice", style: "list", name: "annoncering", label: "Wat annonceer je?", choices: opts, a: opts.indexOf(good) }], answerText: good });
 }
 
 /* ---------- burenprint (roulette met 00) ---------- */
@@ -215,6 +278,13 @@ export const CATS = [
     dnames: ["Getallen", "Kansen", "Alles"],
     levels: ["Losse getallen, zoals 8 of 25", "Kansen, zoals 5–8 of 25–29", "Getallen en kansen door elkaar"],
     items: d => serieItems(d), gen: d => { const it = serieItems(d); return it[Math.floor(Math.random() * it.length)]; }
+  },
+  {
+    id: "wissels", name: "Wissels", sym: "€", color: "#2b8a3e", defD: 2,
+    desc: "Geld wisselen in kleurenchips: stackwaardes, stacks en losse chips, annonceren, cutting of sliding off en controle op aantal.",
+    dnames: ["Stackwaardes", "Wissels", "Alles"],
+    levels: ["Wat is een stack waard, en omgekeerd", "Stacks tellen, annonceren, cutting of sliding off, controle", "Alles door elkaar"],
+    gen: d => wisselItem(d)
   },
   {
     id: "mix", name: "Alles door elkaar", sym: "?", color: "#c9a227", wide: true,

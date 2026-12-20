@@ -50,7 +50,10 @@ function buildPad(special) {
 function buildChoices(st) {
   const pad = $("pad");
   const btn = i => `<button data-c="${i}" class="cbtn ${st.style === "colors" ? "col-" + st.choices[i].toLowerCase() : ""}"><span>${st.choices[i]}</span></button>`;
-  if (st.style === "duo") {
+  if (st.style === "list") {
+    pad.className = "pad choice list";
+    pad.innerHTML = st.choices.map((_, i) => btn(i)).join("");
+  } else if (st.style === "duo") {
     pad.className = "pad choice duo" + (st.choices.length === 3 ? " c3x" : "");
     pad.innerHTML = st.choices.map((_, i) => btn(i)).join("");
   } else if (st.style === "colors") {

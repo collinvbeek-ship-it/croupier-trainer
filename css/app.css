@@ -468,3 +468,8 @@ details.results .qlist{padding:0 10px 10px}
 .mixopt .chk svg{width:26px;height:26px}
 .pad.choice.duo.c3x{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pad.choice.duo.c3x .cbtn{font-size:17px;min-height:78px}
+/* wissels */
+.wprompt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;font-size:20px;line-height:1.35;text-align:center;box-shadow:var(--shadow)}
+.wprompt b{font-size:24px}
+.pad.choice.list{display:flex;flex-direction:column;gap:8px}
+.pad.choice.list .cbtn{justify-content:flex-start;text-align:left;font-size:15px;min-height:52px;padding:10px 14px;font-variant-numeric:tabular-nums}
